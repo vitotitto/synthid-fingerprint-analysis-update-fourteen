@@ -312,7 +312,7 @@ That could still be my trick with the arrows. The waves might be perfectly stron
 
 Google still reported SynthID. I have the Google results by type of edit, so I can’t give you a count for individual pictures. Fourteen, which has another 115 places to look, flagged all 12.
 
-Since I first spotted the pattern in 2025, SynthID SD scrapers have sprung up like mushrooms after rain :-(. Unfortunately for provenance, if some are very determined to cheat and remove the mark, they will generally find the way to do so. 
+Since I first spotted the pattern in 2025, SynthID SD scrapers have sprung up like mushrooms after rain. Unfortunately for provenance, if some are very determined to cheat and remove the mark, they will generally find the way to do so. 
 
 After all we are always in the arms race. 
 
