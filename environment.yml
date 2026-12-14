@@ -1,0 +1,12 @@
+name: synthid-phase
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - numpy=2.5
+  - scipy=1.17
+  - pillow=12.2
+  - libjpeg-turbo=3
+  - matplotlib-base
+  - jupyterlab
+  - ipykernel

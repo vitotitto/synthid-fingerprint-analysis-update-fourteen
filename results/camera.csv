@@ -1,0 +1,4 @@
+group,form,model,negative_sources,deliveries,alerts,rate,flagged_sources,source_rate
+camera,rectangle,Fourteen,148,296,2,0.006756756756756757,2,0.013513513513513514
+camera,square,Fourteen,148,296,6,0.02027027027027027,5,0.033783783783783786
+camera,any,Fourteen,148,592,8,0.013513513513513514,7,0.0472972972972973

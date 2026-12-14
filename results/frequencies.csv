@@ -1,0 +1,121 @@
+rank,cycles_down,cycles_across,role
+1,14,14,search and check
+2,126,14,search and check
+3,210,-14,search and check
+4,98,-14,search and check
+5,14,0,search and check
+6,238,14,search and check
+7,182,14,search and check
+8,154,-14,search and check
+9,210,0,search and check
+10,98,0,search and check
+11,182,0,search and check
+12,14,112,check
+13,14,126,check
+14,154,0,check
+15,238,0,check
+16,14,-112,check
+17,266,-14,check
+18,126,-14,check
+19,98,14,check
+20,210,14,check
+21,28,14,check
+22,14,-14,check
+23,14,-28,check
+24,14,28,check
+25,42,-14,check
+26,126,28,check
+27,238,-14,check
+28,126,-42,check
+29,126,0,check
+30,42,14,check
+31,210,28,check
+32,70,-14,check
+33,154,14,check
+34,14,-42,check
+35,210,-28,check
+36,70,14,check
+37,210,42,check
+38,98,42,check
+39,42,28,check
+40,266,0,check
+41,14,-70,check
+42,14,140,check
+43,70,0,check
+44,14,-84,check
+45,238,28,check
+46,14,168,check
+47,0,252,check
+48,140,14,check
+49,126,-28,check
+50,182,28,check
+51,14,70,check
+52,238,-42,check
+53,14,-210,check
+54,14,42,check
+55,112,-14,check
+56,238,-28,check
+57,294,14,check
+58,14,-98,check
+59,252,0,check
+60,196,-14,check
+61,14,-140,check
+62,42,-28,check
+63,14,182,check
+64,154,42,check
+65,14,238,check
+66,98,28,check
+67,14,-168,check
+68,84,-14,check
+69,154,28,check
+70,154,-28,check
+71,294,0,check
+72,140,0,check
+73,42,-42,check
+74,112,14,check
+75,98,-112,check
+76,14,-238,check
+77,182,-28,check
+78,14,-56,check
+79,14,-224,check
+80,98,-28,check
+81,14,-154,check
+82,224,-14,check
+83,42,0,check
+84,126,-98,check
+85,14,-196,check
+86,42,-56,check
+87,112,0,check
+88,490,14,check
+89,224,14,check
+90,210,98,check
+91,28,0,check
+92,126,70,check
+93,70,-42,check
+94,28,-28,check
+95,56,-98,check
+96,266,14,check
+97,28,-14,check
+98,462,-14,check
+99,126,-70,check
+100,0,126,check
+101,14,98,check
+102,322,-14,check
+103,294,280,check
+104,28,28,check
+105,126,126,check
+106,0,28,check
+107,14,84,check
+108,126,84,check
+109,56,14,check
+110,56,28,check
+111,420,14,check
+112,14,196,check
+113,42,-98,check
+114,70,-126,check
+115,196,0,check
+116,210,-70,check
+117,252,14,check
+118,378,84,check
+119,196,84,check
+120,378,0,check
