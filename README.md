@@ -2,29 +2,29 @@
 
 [Open the browser app](https://vitotitto.github.io/synthid-fingerprint-analysis-update-fourteen/) · [Run Fourteen](#try-it) · [Results](#results) · [Features](#what-does-fourteen-measure) · [What about SynthID?](#does-fourteen-detect-synthid) · [Inference notebook](inference.ipynb)
 
-So this repo is a long-overdue update for the SynthID analysis [link](https://github.com/vitotitto/synthid-fingerprint-analysis) I made a while ago. In that work I used x[^count] images for both classes and let’s be honest that it is quite ridiculous quantity of the data. While I tried to keep the methodology and show the way of thinking there, the estimate was drawn from a small sample, and just like I feared, the feature set captured that sample-specific structure rather than the watermark signal alone. When I had a chance to evaluate this on the bigger dataset in a few months, the performance dropped. Still had the performance above the chance, but I wanted to do something slightly more robust, as I enjoy this sort of analysis.
+So this repo is a long-overdue update for the SynthID analysis [link](https://github.com/vitotitto/synthid-fingerprint-analysis) I made a while ago. In that work I used x[^count] images for both classes and let’s be honest that it is quite ridiculous quantity of the data. While I tried to keep the methodology and show the way of thinking there, the estimate was drawn from a small sample, and just like I feared, the feature set captured that sample-specific structure rather than the watermark signal alone. When I had a chance to evaluate this on the bigger dataset in a few months, the performance dropped. Still had the performance above chance, but I wanted to do something slightly more robust, as I enjoy this sort of analysis.
 
-You can read about [biological side of things](https://github.com/vitotitto/synthid-fingerprint-analysis#human-vision-or-a-little-bit-of-biology).
+You can read about the [biological side of things](https://github.com/vitotitto/synthid-fingerprint-analysis#human-vision-or-a-little-bit-of-biology).
 
-So I went back to my original feature bank I made, and looked if I missed any good ideas using more data I was able to get.
+So I went back to the original feature bank I made, and looked to see if I missed any good ideas using more data I was able to get.
 
-Rather than diving into feature explanations I will start from another end, in a hope that it may be a fun tutorial if anyone stumbling upon the page is curious about images.
+Rather than diving into feature explanations, I will start from another end, in the hope that it may be a fun tutorial if anyone stumbling upon the page is curious about images.
 
 So we have several groups of images, and you are on the hunt for what differentiates these groups.
 
 What a bunch of images have in common, what distribution they follow if every picture has a different scene? Some are seascapes, forests, portraits. You can look at some stats, like histograms, or remove per-image differences, convert these to log luminance and normalise each image to zero mean and unit variance, and see what's there.
 
-In case when you are looking for signatures one way of exploratory analysis is :
+In case you are looking for signatures, one way of exploratory analysis is :
 
 ![A 3 × 3 median filter moving over an image to obtain its residual](figures/median.gif)
 
 Crop images, so they align in pixel space, and for each channel (L, a\* and b\*) apply the rank order filter (3 by 3) to get the residual version.
 
-This removes the content of the image (faces, objects) and leaves the very fine pixel-level layer. The next step is to take 2-D Fourier power spectrum of each residual and average it over images for each group. That will give you an idea about patterns that repeats at regular intervals.
+This removes the content of the image (faces, objects) and leaves the very fine pixel-level layer. The next step is to take the 2-D Fourier power spectrum of each residual and average it over images for each group. That will give you an idea about patterns that repeats at regular intervals.
 
-If frequency in a picture sounds like abracadabra, we can take the intuition from sound. The low frequency is a slow low humming, and the high frequency a faster sharp hiss.
+If frequency in a picture sounds like abracadabra, we can take the intuition from sound. The low frequency is a slow low hum, and the high frequency a faster sharp hiss.
 
-For a 2D image, frequency can be expressed how quickly brightness changes as you move through pixels.
+For a 2D image, frequency can be expressed as how quickly brightness changes as you move through pixels.
 
 Water or sky changes slowly, a treeline with leaves faster, and a grass part changes between light and dark every few pixels.
 
@@ -40,15 +40,15 @@ They also share the bright patches at the top and bottom of the L channel. The m
 
 ![Two peaks in the a* residual and the corresponding four-pixel wave](figures/four_pixels.png)
 
-Any time you get an observation the question is what else can produce it and is there a boring and simple explanation for it?
+Any time you get an observation, the question is what else can produce it, and is there a boring and simple explanation for it?
 
 In this case the Gemini peak repeats every 4 pixels, which is a frequency of 1/4 cycle per pixel. A pronounced peak at period 4 is quite typical for image generators that upsample images in stages ([citation](https://distill.pub/2016/deconv-checkerboard/)), but it is usually bi-directional.
 
-JPEG compression cuts every image into 8x8 grid and compresses each square, a size chosen historically as the balance between file size, computing cost and visible errors. The squares are compressed independently, and some faint seams can form along their edges, that are not observable by human eye, nevertheless would be picked by frequency power spectrum (1/4 is the second harmonic of 1/8).
+JPEG compression cuts every image into an 8x8 grid and compresses each square, a size chosen historically as the balance between file size, computing cost and visible errors. The squares are compressed independently, and some faint seams can form along their edges that are not observable by the human eye but nevertheless would be picked up by a frequency power spectrum (1/4 is the second harmonic of 1/8).
 
 But it is stronger than codec compression by a large margin. Faint colour stripes that repeat every 4 pixels along each row in one direction only, and about 4,000 times the background in images saved as PNG, and compressing those images weakens it rather than creating it.
 
-So can this be a hint that this is related to SynthID or at least specific Gemini pipeline? Reducing the image size by just 5 percent, or saving it as a medium-quality JPEG that keeps colour at half resolution, decreases the pattern substantially, until it is barely stronger than in photos.
+So can this be a hint that this is related to SynthID or at least a specific Gemini pipeline? Reducing the image size by just 5%, or saving it as a medium-quality JPEG that keeps colour at half resolution, decreases the pattern substantially, until it is barely stronger than in photos.
 
 SynthID is one of the most robust watermarks, so this easily destroyed stripe pattern is more likely a proxy.
 
@@ -64,9 +64,9 @@ Two signals can contain the same amount of every frequency and still look totall
 
 ![The two sets of amplitudes agree closely while the phase angles differ](figures/amplitude.png)
 
-Now why this matter for a watermark, or rather its statistical fingerprint.
+Now why does this matter for a watermark, or rather its statistical fingerprint?
 
-In natural photos the signal start where the content puts them, it’s random. Across many images the phases at any given frequency point in random directions and cancel out.
+In natural photos the signal starts where the content puts it, it’s random. Across many images the phases at any given frequency point in random directions and cancel out.
 
 But a pattern added by a pipeline may start in the same place, if there is a deterministic part to a signature.
 
@@ -111,9 +111,9 @@ What would that dot look like if we drew just its wave?
 
 ![A dot in the spectrum gives the number and tilt of the stripes in the picture.](figures/1_wave_address.gif)
 
-Imagine a sheet of very fine, almost horizontal stripes. Run your finger from the top of the picture to the bottom and you’ll cross 210 bright stripes. Run it from left to right and you’ll cross 14.
+Imagine a sheet of very fine, almost horizontal stripes. Run your finger from the top of the picture to the bottom, and you’ll cross 210 bright stripes. Run it from left to right and you’ll cross 14.
 
-How can you cross the stripes by moving sideways? They’re slightly tilted. Follow one bright stripe all the way to the right and it ends up a fifteenth of the picture lower down. Change −14 to +14 and it slopes the other way.
+How can you cross the stripes by moving sideways? They’re slightly tilted. Follow one bright stripe all the way to the right, and it ends up a fifteenth of the picture lower down. Change −14 to +14 and it slopes the other way.
 
 Now we know the spacing and the tilt. We can still slide the whole sheet up or down. **Where do the stripes start?**
 
@@ -135,7 +135,7 @@ Every step down adds 28 and takes us to the other side. See if you can put one m
 
 We get **(98, −14)** and **(266, −14)**. Both were there.
 
-Now divide the numbers down the side by 14. Including the two new ones we get **7, 9, 11, 13, 15, 17, 19**.
+Now divide the numbers down the side by 14. Including the two new ones, we get **7, 9, 11, 13, 15, 17, 19**.
 
 Now put back one of the dots I left out, right in the middle at **(210, 0)**. Picture the same 210 stripes again, only this time they’re perfectly horizontal. What could this wave have in common with all seven tilted ones?
 
@@ -151,7 +151,7 @@ Now try **(210, 0)**. Moving down still takes you through 15 cycles. Moving side
 
 ![A point moves one box along and down the grid. The start and end of each move have the same shade and phase.](figures/4_one_repeat.gif)
 
-**You could have put your finger anywhere.** Start halfway from bright to dark and you’ll land halfway from bright to dark again. Same shade of grey, still getting darker. That’s what it means to come back to the same phase.
+**You could have put your finger anywhere.** Start halfway from bright to dark, and you’ll land halfway from bright to dark again. Same shade of grey, still getting darker. That’s what it means to come back to the same phase.
 
 As long as both numbers are multiples of 14, each step takes you through a whole number of cycles of that wave. So when we add all those waves together, every point in one box has the same value as the corresponding point in the next. We only need to draw one little patch to fill all 196 boxes.
 
@@ -298,7 +298,7 @@ Now do exactly what I did at the beginning of this post. Add up the arrows and d
 
 Fifty arrows one way, fifty the other. *R* = 0. **I’ve just made my own watermark disappear from my plot.**
 
-If I’d put a zero in all 100 pictures I’d have had a lovely black dot.
+If I’d put a zero in all 100 pictures, I’d have had a lovely black dot.
 
 I made up this way of hiding a bit. But look at what I asked of those 100 pictures. Show me what a seascape, a forest and a portrait have in common. If some part of the mark varies with the picture, or with the message, I’ve given it every opportunity to cancel out. And [Google does say](https://arxiv.org/html/2510.09263v1#S6.SS2) that the picture itself influences the mark.
 
@@ -314,9 +314,9 @@ Google still reported SynthID. I have the Google results by type of edit, so I c
 
 Since I first spotted the pattern in 2025, SynthID SD scrapers have sprung up like mushrooms after rain. Unfortunately for provenance, if some are very determined to cheat and remove the mark, they will generally find the way to do so. 
 
-After all we are always in the arms race. 
+After all, we are always in the arms race. 
 
-However I also wanted to show the beauty of SynthID, its robustness to standard modifications. 
+However, I also wanted to show the beauty of SynthID, its robustness to standard modifications. 
 
 I was curious if I could also get the opposite result. Could I have my stripes and lose the positive SynthID check, a a proof that this is a gemini pipeline rather than watermark itself. 
 
