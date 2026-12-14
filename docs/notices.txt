@@ -3,7 +3,9 @@ Third-party software and example credits
 
 This software is based in part on the work of the Independent JPEG Group.
 
-Pyodide 0.29.3 is distributed unmodified under the Mozilla Public License, v. 2.0.
+Pyodide 0.29.3 is distributed under the Mozilla Public License, v. 2.0.
+The local package index lists only the four packages shipped with this app.
+The JavaScript, WebAssembly and Python runtime files are unchanged.
 Corresponding source and build instructions
 https://github.com/pyodide/pyodide/tree/0.29.3
 Runtime distribution

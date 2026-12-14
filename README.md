@@ -1,6 +1,6 @@
 # Fourteen · Looking for a repeating pattern in Gemini images
 
-[Run Fourteen](#try-it) · [Results](#results) · [Features](#what-does-fourteen-measure) · [What about SynthID?](#does-fourteen-detect-synthid) · [Inference notebook](inference.ipynb)
+[Open the browser app](https://vitotitto.github.io/synthid-fingerprint-analysis-update-fourteen/) · [Run Fourteen](#try-it) · [Results](#results) · [Features](#what-does-fourteen-measure) · [What about SynthID?](#does-fourteen-detect-synthid) · [Inference notebook](inference.ipynb)
 
 So this repo is a long-overdue update for the SynthID analysis [link](https://github.com/vitotitto/synthid-fingerprint-analysis) I made a while ago. In that work I used x[^count] images for both classes and let’s be honest that it is quite ridiculous quantity of the data. While I tried to keep the methodology and show the way of thinking there, the estimate was drawn from a small sample, and just like I feared, the feature set captured that sample-specific structure rather than the watermark signal alone. When I had a chance to evaluate this on the bigger dataset in a few months, the performance dropped. Still had the performance above the chance, but I wanted to do something slightly more robust, as I enjoy this sort of analysis.
 
