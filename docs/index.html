@@ -1,93 +1,77 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Fourteen · Image fingerprint explorer</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<title>Fourteen + Ring · Image fingerprints</title>
+<link rel="stylesheet" href="./explorer.css">
+<link rel="preload" as="image" href="./examples/GPT2-072.png">
+<script src="./reference.js" defer></script>
+<script src="./explorer.js" defer></script>
 </head>
 <body>
-<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
-<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
-<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></symbol>
-<symbol id="map" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
-<symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 16-5-4L5 21"/></symbol>
-<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.3"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol id="pic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 19 6-6 3 3 4-5 4 5"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
+<symbol id="circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="12" r="3.6"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 11v3m4-8v11m4-14v18m4-14v10m4-12v14m4-9v4"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
 </svg>
 <header><div class="wrap nav">
-<a class="brand" href="./"><img src="mark.svg" width="37" height="37" alt="">Fourteen</a>
-<nav><button data-open="guide">How it works</button><a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen" rel="noopener" target="_blank">GitHub <svg><use href="#external"/></svg></a></nav>
+<div class="brand"><svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-26 20 20)" fill="none" stroke-width="2.25"><ellipse cx="14" cy="20" rx="9" ry="16"/><ellipse cx="20" cy="20" rx="9" ry="16"/><ellipse cx="26" cy="20" rx="9" ry="16"/></g></svg>Fourteen <span>+</span> Ring</div>
+<nav><button id="help"><svg><use href="#info"/></svg>How it works</button><button class="outline" id="export"><svg><use href="#down"/></svg>Export</button><button class="primary" id="choose"><svg><use href="#up"/></svg>Open images</button></nav>
+<input type="file" accept="image/jpeg,image/png" multiple hidden id="file">
 </div></header>
 <main class="wrap">
-<section class="intro">
-<div><h1>Image fingerprint explorer</h1><p>Look for the repeating pattern found in Gemini images.</p></div>
-<div class="actions"><button class="primary" id="choose"><svg><use href="#upload"/></svg>Open image</button>
-<input id="input" type="file" accept="image/jpeg,image/png" hidden>
-<button class="privacy" data-open="privacy"><svg><use href="#lock"/></svg>Images stay on your device</button></div>
-</section>
-<div class="samples" aria-label="Example images"><span>Try an example</span><div id="gallery"></div></div>
-<noscript>This explorer needs JavaScript to display the samples and run the model.</noscript>
-<div id="notice" role="status" hidden><span id="message"></span><button id="cancel">Cancel</button></div>
-<section id="report" aria-label="Analysis result" hidden>
-<div class="hero">
-<figure class="viewer">
-<div class="stage" id="stage"><div id="frame"><img id="photo" alt=""><canvas id="overlay" width="1000" height="1000" hidden aria-label="Signed regional contributions"></canvas></div>
-<div class="switch"><button id="original" aria-pressed="true"><svg><use href="#picture"/></svg>Original</button><button id="heat" aria-pressed="false"><svg><use href="#map"/></svg>Contribution map</button></div>
-<div id="hint" hidden></div></div>
-<figcaption><span id="filename"></span><span id="size"></span></figcaption>
-</figure>
-<article class="result">
-<div class="eyebrow"><span id="indicator"></span>Fourteen result <button aria-label="About the result" data-open="guide"><svg><use href="#info"/></svg></button></div>
+<section class="intro"><div><h1>Image fingerprint explorer</h1><p>Compare the phase patterns found in OpenAI and Gemini images.</p></div><span class="privacy"><svg><use href="#lock"/></svg>Images stay on your device</span></section>
+<div id="status" role="status" hidden><span id="progress"></span><button id="cancel">Cancel</button></div>
+<div class="workspace">
+<div class="left">
+<div class="preview">
+<div class="stage" id="stage"><div id="frame"><img id="photo" alt="Selected image"><canvas width="1000" height="1000" id="heat" hidden></canvas></div>
+<div class="views" aria-label="Image view"><button id="original" aria-pressed="true"><svg><use href="#pic"/></svg>Original</button><button id="ringMap" aria-pressed="false">Ring map</button><button id="fourMap" aria-pressed="false">Fourteen map</button></div>
+<div id="mapinfo" hidden></div>
+</div>
+<div class="meta"><strong id="filename"></strong><span id="size"></span></div>
+</div>
+<div class="caption"><strong>Try an example</strong><span id="sampleTitle"></span></div>
+<div id="gallery" class="gallery"></div>
+</div>
+<div class="analysis">
+<div class="eyebrow">Fingerprint results</div>
 <h2 id="verdict" aria-live="polite"></h2>
-<div class="stats">
-<div><span>Score</span><b id="score"></b></div><div><span>Threshold</span><b id="threshold"></b></div><div><span>Alignment</span><b id="route"></b></div>
+<p id="detail"></p>
+<div id="results"></div>
+<button id="gridInfo" class="extra"><svg><use href="#grid"/></svg><span>Rendering grid</span><b id="gridValue"></b><svg><use href="#info"/></svg></button>
+<div id="exampleInfo"></div>
 </div>
-<button id="breakdown" class="link" data-open="numbers">Score breakdown <svg><use href="#arrow"/></svg></button>
-<div class="tileHead"><h3>Reconstructed fingerprint</h3><button data-open="tileGuide" aria-label="About the reconstruction"><svg><use href="#info"/></svg></button></div>
-<canvas id="tile" width="960" height="288" aria-label="Amplified luminance reconstruction of eleven measured frequencies"></canvas>
-<p class="caption" id="caption">11 measured frequencies · Amplified for visibility</p>
-</article>
 </div>
-<div id="comparison" hidden></div>
-<div class="sectionHead"><div><h2>Explore the frequencies</h2><p>Select a point or a bar to see its contribution on the image.</p></div>
-<div class="key"><span>Raises the score</span><span>Lowers the score</span></div></div>
-<div id="selection" hidden><span id="choice"></span><button class="link" id="reset">Clear selection ×</button></div>
-<div class="plots">
-<article><div class="plotHead"><h3>Frequency spectrum</h3><button data-open="spectrumGuide" aria-label="Reading the spectrum"><svg><use href="#info"/></svg></button></div>
-<svg id="spectrum" class="chart" viewBox="0 0 330 234" aria-label="120 frequencies by cycles down and across"></svg>
-<div class="selectWrap"><select aria-label="Inspect a frequency" id="picker"></select></div></article>
-<article><div class="plotHead"><h3>Phase alignment</h3><button data-open="phaseGuide" aria-label="Reading the phase plot"><svg><use href="#info"/></svg></button></div>
-<svg id="phase" class="chart" viewBox="0 0 330 234" aria-label="Weighted phase vectors"></svg>
-<p id="phaseNote" class="caption"></p></article>
-<article><div class="plotHead"><h3>Largest contributions</h3><button data-open="barGuide" aria-label="Reading contributions"><svg><use href="#info"/></svg></button></div>
-<div id="bars"></div><p class="caption">Cycles down, across · Score units</p></article>
-</div>
-<p class="disclaimer">Fourteen measures a pattern associated with the Gemini pipeline. A match here cannot verify SynthID. <a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen#does-fourteen-detect-synthid" target="_blank" rel="noopener">See the rose experiment ↗</a></p>
+<section id="history" hidden>
+<div class="subhead"><h2>Session results</h2><div class="switch"><button id="csv">Save CSV</button><button id="clear">Clear session</button></div></div>
+<div class="tableWrap"><table><thead><tr><th>Image</th><th>Ring</th><th>Fourteen</th><th>Grid</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
+<section class="lab">
+<div class="subhead"><h2>Frequency explorer</h2><div class="switch"><button id="rTab" aria-pressed="true">Ring</button><button id="fTab" aria-pressed="false">Fourteen</button></div></div>
+<p id="note"></p>
+<div class="tiles">
+<article><h3>Frequency map</h3><canvas id="scatter" width="640" height="476"></canvas><small>Cycles per frame · Point to inspect a frequency</small></article>
+<article><h3 id="phaseLabel">Phase agreement</h3><canvas id="polar" width="640" height="476"></canvas><small id="polarNote"></small></article>
+<article class="numbers"><h3>Score details</h3><div id="numbers"></div><div id="inspect"></div></article>
+</div>
+<p class="caveat"><svg><use href="#info"/></svg>These experimental scores cannot verify SynthID or prove who created an image. A crop can erase a match.</p>
+</section>
+<footer><span>Fourteen + Ring · Research edition 1.0</span><div class="links"><a href="./classic.html">Original Fourteen</a><a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen" target="_blank" rel="noopener">GitHub</a><button id="credits">Sources &amp; licences</button></div></footer>
 </main>
-<footer class="wrap"><span>Fourteen <span class="sep">/</span> Independent research by vitotitto</span><nav><button data-open="privacy">Privacy</button><button data-open="credits">Credits</button><a href="./notices.txt">Licences</a></nav></footer>
-<dialog id="modal"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="content"></div></dialog>
-<div id="drop" hidden>Drop a JPEG or PNG here</div>
-<div id="tooltip" role="tooltip" hidden></div>
-<template id="guide"><h2>How it works</h2>
-<p>Open a JPEG or PNG, or try one of the seven examples. Fourteen looks for a repeating pattern in brightness and colour that turned up in images from the Gemini pipelines in this study.</p>
-<p>Eleven frequencies help line up the pattern. The model checks 120 frequencies at that alignment, combines their contributions and applies the fitted scoring rule. The score is in model units. It isn’t a probability.</p>
-<p>Alignment tells you which fit scored highest. A full frame keeps the original geometry. A centred crop allows the scale to change. A free crop also allows a shift. An uncropped image can win on the free crop fit.</p>
-<p>Choose a frequency to see where it adds to or subtracts from the score. Switch to the original to compare. Each map uses its own colour scale. A bright square shows a large contribution within that map. It cannot locate an edit.</p>
-<p>Try the blurred rose and the regenerated rose. Both pass Fourteen’s threshold. Google gave them different verdicts. A match here can’t verify SynthID or establish the origin of an image.</p></template>
-<template id="privacy"><h2>Local analysis</h2><p>Choose one still JPEG or PNG up to 24 MiB and 24 megapixels. Desktop browsers are recommended. You can drag a file onto the page.</p>
-<p>The first time you open a file, your browser fetches about 31 MiB of software and model files before compression. A WebAssembly worker processes the image in memory. The app sends no photo, filename or result to a server and writes none of them to browser storage.</p>
-<p>GitHub Pages receives ordinary requests for site files, including the example you choose. Example results are precomputed. Selecting an example clears your local image and stops the worker. Close this tab to end the session.</p></template>
-<template id="tileGuide"><h2>One repeating tile</h2><p>Each of the eleven search frequencies fits an integer number of times into one fourteenth of the original frame in each direction. Add their measured brightness components together and you get one small tile.</p><p>The strip shows three repeats side by side, enlarged and scaled to the contrast of this picture. Every image produces a strip, including real photos. Its appearance alone can’t tell you whether a watermark is present.</p></template>
-<template id="spectrumGuide"><h2>Frequency spectrum</h2><p>The horizontal axis counts cycles across the original frame. The vertical axis counts cycles down. Each dot is one frequency the model checks. Its size follows the magnitude of its score contribution.</p><p>For example, (210, −14) means 210 cycles down and 14 across with a negative tilt. A crop changes the number of cycles still visible. Select a point to see the fitted values for this image.</p></template>
-<template id="phaseGuide"><h2>Phase alignment</h2><p>The eleven vectors show the measured response after the fitted shift and learned weights are applied. The horizontal component is the contribution to the score. Right adds, left subtracts. The angle is relative to the model’s fitted phase.</p><p>Choosing a frequency isolates its vector, including any of the other 109. Each view is scaled to fit.</p></template>
-<template id="barGuide"><h2>Largest contributions</h2><p>The bars rank individual frequencies by how much they move the score in either direction. Select one to map that term onto a 10 × 10 grid. The squares sum to its signed contribution at the chosen alignment.</p><p>The map holds the alignment and background estimates fixed. It leaves out the intercept and crop adjustments. Open the score breakdown to see those separately.</p></template>
-<template id="credits"><h2>About this project</h2><p>Fourteen is an independent research project by vitotitto. The analysis was carried out with help from OpenAI and Anthropic models.</p><p>The ladybird and retriever are Gemini examples. The roses come from the study. The two photographs are from scikit-image. Rachel Michetti took Coffee, courtesy of Pikolo Espresso Bar. Stefan van der Walt took Chelsea. Both were released under CC0.</p><p>The browser version uses Pyodide, Python, NumPy, SciPy, Pillow and libjpeg-turbo. This software is based in part on the work of the Independent JPEG Group.</p><a href="./notices.txt">Software licences</a></template>
-</body>
-</html>
+<dialog id="modal"><div class="modalHead"><h2 id="modalTitle"></h2><button id="shut" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="contents"></div></dialog>
+<div id="drop" hidden>Drop JPEG or PNG images here</div>
+<noscript>Enable JavaScript to run the two models locally.</noscript>
+
+</body></html>
