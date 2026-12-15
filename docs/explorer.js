@@ -21,9 +21,25 @@ async function example(item){
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const fmt=(x,k=3)=>x==null?'—':x.toFixed(k).replace('-','−');
 const signed=(x,k=3)=>(x>0?'+':'')+fmt(x,k);
-const summary=d=>d.r.match&&d.f.match?'Both patterns match':d.f.match&&d.g.match?'Mixed evidence':d.f.match?'Gemini pattern match':d.r.match?'OpenAI pattern match':d.r.score==null?'Partial result':d.g.match?'Grid evidence only':'No clear match';
-const caps=['OpenAI Verify reported SynthID on this seahorse. Fourteen missed it.','A Gemini example from the original Fourteen study.','Both patterns can match a single file. This OpenAI calf also passed Fourteen.','A small photograph from the scikit-image collection. Ring needs more pixels.','An OpenAI Flare example with a recorded SynthID detection.','The original rose. The earlier Google check reported SynthID.','The blurred rose. The earlier Google check still reported SynthID.','The regenerated rose. The earlier Google check no longer reported SynthID.'];
-const routes={free:'Free crop',centre:'Centred',full:'Full frame'};
+function summary(d){
+ if(d.r.match && d.f.match)return 'Both fingerprints match';
+ if(d.f.match && d.g.match)return 'Fourteen and grid match';
+ if(d.f.match)return 'Fourteen fingerprint match';
+ if(d.r.match)return 'Ring fingerprint match';
+ if(d.r.score==null)return 'Partial result';
+ return d.g.match?'Grid match only':'No fingerprint match';
+}
+const caps=[
+ 'This GPT Image 2 seahorse meets the Ring threshold. Try the ladybird to see a Fourteen match.',
+ 'This Gemini image matches Fourteen. Compare the two frequency maps to see how the models differ.',
+ 'The Highland calf came from GPT Image 2. It matches both fingerprints, so a match alone cannot identify its source.',
+ 'This photograph comes from the scikit-image collection. It has too few pixels for Ring.',
+ 'This OpenAI example matches Ring. Compare its score with the seahorse and Highland calf.',
+ 'This is the original rose. Select the next two images to compare the Fourteen scores.',
+ 'Blurring the rose lowered the Fourteen score from 54.46 to 6.26. It still clears the threshold.',
+ 'The regenerated rose also matches Fourteen. The original scored 54.46 and this version scored 6.68.'
+];
+const routes={free:'Free alignment',centre:'Centred',full:'Full frame'};
 let active,report,model='r',view='',points=[],chosen=null,worker=null,epoch=0,items=[],busy=false,stopTimer;
 const tone=(v,key=model)=>v<0?'#dd6931':key==='r'?'#354de1':'#00816c';
 const attr=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
@@ -33,7 +49,7 @@ function card(k){
  const pos=x=>Math.max(0,Math.min(100,100*(x-lo)/(hi-lo)));
  const status=d.match==null?'Unavailable':d.match?icon('check')+'Match':'Below cutoff';
  let el='<div class="model '+k+(d.match?' yes':'')+'"><div class="row"><div class="modelTitle">'+icon(r?'circle':'wave')+'<div><b>'+(r?'Ring':'Fourteen')+'</b><span>'+(r?'OpenAI':'Gemini')+'</span></div></div><span class="badge">'+status+'</span></div>';
- if(d.score==null)return el+'<p style="font-size:13px;margin-top:12px">'+(d.reason==='contrast'?'Not enough usable frequencies.':'Try a higher-resolution, uncropped image.')+'</p></div>';
+ if(d.score==null)return el+'<p style="font-size:13px;margin-top:12px">'+(d.reason==='contrast'?'Not enough usable frequencies.':'Try a higher-resolution image.')+'</p></div>';
  const value=fmt(d.score,r?4:3);
  const a=pos(d.score),b=pos(0);
  return el+'<div class="score"><strong>'+value+'</strong><span>Threshold &nbsp;<b>'+cut+'</b></span></div><div class="track" aria-hidden="true"><i style="left:'+Math.min(a,b)+'%;width:'+Math.abs(b-a)+'%;'+(a<b?'transform:rotate(180deg)':'')+'"></i><em style="left:'+pos(d.threshold)+'%"></em></div><div class="scale"><span>'+fmt(lo,r?1:0)+'</span><span>'+(r?d.count.toLocaleString('en-GB')+' frequencies':'120 frequencies · '+routes[d.route])+'</span><span>'+fmt(hi,r?1:0)+'</span></div></div>';
@@ -46,11 +62,18 @@ function show(item){
  $('sampleTitle').textContent=item.name||'';
  for(let i=0;i<samples.length;i++)$('gallery').children[i].setAttribute('aria-pressed',String(item===samples[i]));
  $('verdict').textContent=summary(report);
- $('detail').textContent=f.match&&r.match?'Both models passed their own thresholds. This result cannot distinguish the source.':f.match&&g.match?'Fourteen matched the Gemini pattern, but the rendering grid resembles OpenAI examples. The source is uncertain.':f.match?'Fourteen found a phase pattern shared by Gemini and Imagen images.':r.match?'The image shares a phase pattern with the GPT Image 2 reference set.':r.match==null?'Fourteen fell below its threshold. Ring could not assess this file.':g.match?'Neither phase model matched. The image has a regular grid seen in OpenAI outputs.':'Neither phase pattern reached its threshold. This does not establish that the image is a photograph.';
+ $('resultType').textContent=item.name?'Example results':'Your image';
+ $('detail').textContent=f.match&&r.match?'The image shares both statistical patterns. Each model reached its own threshold.':
+  f.match&&g.match?'Fourteen flagged its fingerprint. The separate grid check also found a repeating pattern.':
+  f.match?'Fourteen found a pattern seen in Gemini and Imagen reference images.':
+  r.match?'Ring found a pattern seen in the GPT Image 2 reference images.':
+  r.match==null?'Fourteen fell below its threshold. Ring could not assess this file.':
+  g.match?'Only the separate grid check reached its threshold. Neither fingerprint matched.':
+  'Both scores fell below their thresholds. This result leaves the source of the image open.';
  $('results').innerHTML=card('r')+card('f');
  $('gridValue').textContent=g.score==null?'Unavailable':(g.match?'Grid match':'Below cutoff')+' · '+fmt(g.score);
  const idx=samples.indexOf(item);
- $('exampleInfo').textContent=idx>=0?caps[idx]:'These are independent measurements. The scores use different scales and cannot verify a watermark.';
+ $('exampleInfo').textContent=idx>=0?caps[idx]:'Each score has its own scale. A match indicates a shared statistical pattern and cannot establish the source of an image.';
  $('ringMap').disabled=$('rTab').disabled=r.score==null;
  setView('');setModel(r.score!=null&&(r.match||!f.match)?'r':'f');fit();table();
 }
@@ -208,13 +231,13 @@ document.addEventListener('paste',e=>{if(e.clipboardData.files.length)openFiles(
 function modal(title,html){
  $('modalTitle').textContent=title;$('contents').innerHTML=html;$('modal').showModal();$('contents').scrollTop=0
 }
-$('evidence').onclick=()=>modal('Two patterns, two pipelines?',$('study').innerHTML);
+$('evidence').onclick=()=>modal('Fingerprint test results',$('study').innerHTML);
 $('shut').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal')&&(e.clientX<$('modal').getBoundingClientRect().left||e.clientX>$('modal').getBoundingClientRect().right||e.clientY<$('modal').getBoundingClientRect().top||e.clientY>$('modal').getBoundingClientRect().bottom))$('modal').close()};
 $('credits').onclick=()=>modal('Sources & licences',"<h3>Fourteen + Ring</h3><p><a href=\"https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen\" target=\"_blank\" rel=\"noopener\">Project and source code</a> by vitotitto. <a href=\"./notices.txt\" target=\"_blank\" rel=\"noopener\">Fourteen example credits and software licences</a>.</p><h3>OpenAI examples</h3><p>Mark Adams, <a href=\"https://huggingface.co/datasets/bigdatamark/synthid-research/tree/af707a1b8823b277f260a1ebfbae3c9877d3d897\" target=\"_blank\" rel=\"noopener\">SynthID Research Set</a>, 2026. Prompt curation and dataset metadata under <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.</p><p>Seahorse and Highland calf come from gpt-image-2/072.png and gpt-image-2/095.png. Fox comes from gpt-image-2.5-flare/1.png. Display names are shortened and gallery thumbnails are reduced. Scores use the original files.</p>");
-const aboutGrid='<p>The grid check measures 112 repeating frequencies in brightness and two colour differences. It follows the pixel dimensions of the image. A score of 0.250 or higher resembles the grid learned from GPT Image 2.</p><p>Similar structures can come from rendering and resampling. This exploratory check stays separate from Ring and Fourteen. Only images at least 480 pixels on each side and no more than 2,400 pixels on the long side are scored.</p><h3>What the new test showed</h3><p>Ring matched 200 of 200 held-out images from the original GPT collection, then 5 of 15 new OpenAI generations. The grid matched 12 of the 15 originals and none after resizing to 1,000 × 1,000. One forest image also crossed Fourteen’s threshold. Use original files when possible.</p>';
+const aboutGrid='<p>The grid check measures 112 repeating frequencies in brightness and two colour differences. It follows the pixel dimensions of the image. A score of 0.250 or higher resembles the grid learned from GPT Image 2.</p><p>This extra check looks for a regular grid of pixels. It stays separate from the two fingerprint scores. Only images at least 480 pixels on each side and no more than 2,400 pixels on the long side are scored.</p><h3>What the new test showed</h3><p>Ring matched 200 of 200 held-out images from the original GPT collection, then 5 of 15 new OpenAI generations. The grid matched 12 of the 15 originals and none after resizing to 1,000 × 1,000. One forest image also crossed Fourteen’s threshold. Use original files when possible.</p>';
 $('gridInfo').onclick=()=>modal('Rendering grid',aboutGrid);
-$('help').onclick=()=>modal('How it works','<p>Open, drop or paste JPEG or opaque PNG files. Select several to build a comparison table. On first use, your browser downloads about 31 MiB of analysis tools from this site. Your images are analysed locally in this tab. Examples use saved results from the same models.</p><h3>Ring · OpenAI</h3><p>Ring measures phase agreement at 8,192 frequencies learned from 196 GPT Image 2 images. The score is a mean cosine, from −1 to 1. A match starts at 0.050. Results are sensitive to cropping and some new outputs have no detectable pattern. Low resolution may prevent a reading.</p><h3>Fourteen · Gemini</h3><p>The original model measures 120 frequencies after a resize and JPEG pass. It tries several alignments. The selected score must exceed 3.66856565. It can also match images from other sources.</p><p><a href="./classic.html">Open the original Fourteen explorer</a> for the wave reconstruction and rose comparison.</p><h3>Reading the result</h3><p>Each ruler adapts to its own score. The dark tick marks the cutoff. These measurements are independent, use different scales and are not probabilities. A double match is ambiguous. Neither model checks a signature or decodes SynthID.</p><h3>Reading the maps</h3><p>Colour shows which areas raise or lower the score, with other model choices fixed. These maps do not locate edits. The frequency plot mirrors each point because the input is real. Ring shows a histogram of phase differences, with perfect agreement pointing right. Fourteen shows weighted contributions.</p><h3>Rendering grid</h3>'+aboutGrid+'<h3>Limits and privacy</h3><p>Use one-frame files up to 24 megapixels and 24 MiB. The site receives requests for app files and examples. Your selected images stay in the browser. Clear the session or close the tab to release images. Only exported files persist.</p>');
+$('help').onclick=()=>modal('How it works','<p>Choose <b>Upload your images</b>, drop files onto the page or paste an image. Use JPEG or opaque PNG files. Select several to compare them. On first use, your browser downloads about 31 MiB of analysis tools from this site. Your images are analysed locally in this tab. Examples use saved results from the same models.</p><h3>Ring · OpenAI</h3><p>Ring measures phase agreement at 8,192 frequencies learned from 196 GPT Image 2 images. The score is a mean cosine, from −1 to 1. A match starts at 0.050. Edits can weaken the pattern. Ring may be unable to score small images.</p><h3>Fourteen · Gemini</h3><p>The original model measures 120 frequencies after a resize and JPEG pass. It tries several alignments. The selected score must exceed 3.66856565. It can also match images from other sources.</p><p><a href="./classic.html">Open the original Fourteen explorer</a> for the wave reconstruction and rose comparison.</p><h3>Reading the result</h3><p>The app flags a fingerprint when its score meets the model’s matching rule. The dark tick marks the threshold. Compare each score with its own threshold. The scores use different scales and cannot tell you the probability that a particular tool made the image.</p><h3>Reading the maps</h3><p>Colour shows which areas raise or lower the score, with other model choices fixed. These maps do not locate edits. The frequency plot mirrors each point because the input is real. Ring shows a histogram of phase differences, with perfect agreement pointing right. Fourteen shows weighted contributions.</p><h3>Rendering grid</h3>'+aboutGrid+'<h3>Limits and privacy</h3><p>Use one-frame files up to 24 megapixels and 24 MiB. The site receives requests for app files and examples. Your selected images stay in the browser. Clear the session or close the tab to release images. Only exported files persist.</p>');
 function download(filename,body,type){
  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }

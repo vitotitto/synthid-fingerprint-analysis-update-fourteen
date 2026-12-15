@@ -6,10 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <title>Fourteen + Ring · Image fingerprints</title>
-<link rel="stylesheet" href="./explorer.css?v=2">
+<link rel="stylesheet" href="./explorer.css?v=3">
 <link rel="preload" as="image" href="./examples/GPT2-072.png">
 <script src="./reference.js" defer></script>
-<script src="./explorer.js?v=2" defer></script>
+<script src="./explorer.js?v=3" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -27,11 +27,19 @@
 </svg>
 <header><div class="wrap nav">
 <div class="brand"><svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-26 20 20)" fill="none" stroke-width="2.25"><ellipse cx="14" cy="20" rx="9" ry="16"/><ellipse cx="20" cy="20" rx="9" ry="16"/><ellipse cx="26" cy="20" rx="9" ry="16"/></g></svg>Fourteen <span>+</span> Ring</div>
-<nav><button id="help"><svg><use href="#info"/></svg>How it works</button><button class="outline" id="export"><svg><use href="#down"/></svg>Export</button><button class="primary" id="choose"><svg><use href="#up"/></svg>Open images</button></nav>
+<nav><button id="help" title="How it works"><svg><use href="#info"/></svg>How it works</button><button class="outline" id="export" title="Export results"><svg><use href="#down"/></svg>Export</button></nav>
 <input type="file" accept="image/jpeg,image/png" multiple hidden id="file">
 </div></header>
 <main class="wrap">
-<section class="intro"><div><h1>Image fingerprint explorer</h1><p>Different phase patterns in OpenAI and Gemini images may reflect different processing pipelines. <button id="evidence" aria-haspopup="dialog">See the evidence<svg><use href="#more"/></svg></button></p></div><span class="privacy"><svg><use href="#lock"/></svg>Images stay on your device</span></section>
+<section class="intro">
+<div><h1>Image fingerprint explorer</h1>
+<p>The app checks your image for statistical fingerprints seen in OpenAI and Gemini images and flags any matches.</p>
+<button id="evidence" aria-haspopup="dialog">View test results<svg><use href="#more"/></svg></button></div>
+<div class="upload">
+<button class="primary" id="choose" aria-describedby="local"><svg><use href="#up"/></svg>Upload your images</button>
+<span class="privacy" id="local"><svg><use href="#lock"/></svg>Images stay on your device</span>
+</div>
+</section>
 <div id="status" role="status" hidden><span id="progress"></span><button id="cancel">Cancel</button></div>
 <div class="workspace">
 <div class="left">
@@ -46,11 +54,10 @@
 <div id="gallery" class="gallery"></div>
 </div>
 <div class="analysis">
-<div class="eyebrow">Fingerprint results</div>
+<div class="eyebrow" id="resultType">Example results</div>
 <h2 id="verdict" aria-live="polite"></h2>
 <p id="detail"></p>
 <div id="results"></div>
-<p class="cropNote"><svg><use href="#info"/></svg><span>Use the uncropped original for Ring. Even a small crop can erase a match.</span></p>
 <button id="gridInfo" class="extra"><svg><use href="#grid"/></svg><span>Rendering grid</span><b id="gridValue"></b><svg><use href="#info"/></svg></button>
 <div id="exampleInfo"></div>
 </div>
@@ -67,13 +74,14 @@
 <article><h3 id="phaseLabel">Phase agreement</h3><canvas id="polar" width="640" height="476"></canvas><small id="polarNote"></small></article>
 <article class="numbers"><h3>Score details</h3><div id="numbers"></div><div id="inspect"></div></article>
 </div>
-<p class="caveat"><svg><use href="#info"/></svg>These experimental scores cannot verify SynthID or prove who created an image. A crop can erase a match.</p>
+<p class="caveat"><svg><use href="#info"/></svg>A match means the image shares a statistical pattern with the reference images. It cannot establish who made the image or which tool they used.</p>
 </section>
 <footer><span>Fourteen + Ring · Research edition 1.0</span><div class="links"><a href="./classic.html">Original Fourteen</a><a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen" target="_blank" rel="noopener">GitHub</a><button id="credits">Sources &amp; licences</button></div></footer>
 </main>
 <template id="study">
-<p>OpenAI and Google could apply a watermark at different stages or with different settings. The generator, resizing and compression can also leave patterns in an image. These measurements alone can’t identify the cause or confirm SynthID.</p>
-<h3>Which patterns matched?</h3>
+<p>A statistical fingerprint is a pattern that recurs across images of different subjects. Ring looks for one seen in GPT Image 2 examples. Fourteen looks for another seen in Gemini and Imagen examples.</p>
+<h3>How often did each fingerprint match?</h3>
+<p>Each cell shows how many images met that model’s threshold out of the total tested. An image can match both fingerprints or neither.</p>
 <table class="studyTable" aria-label="Images above each model’s threshold">
 <thead><tr><th scope="col">Image set</th><th scope="col">Ring</th><th scope="col">Fourteen</th></tr></thead>
 <tbody>
@@ -81,10 +89,9 @@
 <tr><th scope="row">Gemini 3.1 Flash Image</th><td>0/40</td><td>40/40</td></tr>
 <tr><th scope="row">New OpenAI images</th><td>5/15</td><td>1/15</td></tr>
 </tbody></table>
-<p>The first two sets used different file formats, PNG and JPEG. The 15 new images came from five prompts at three aspect ratios. These small tests show how results can change across batches. A miss cannot rule out either provider.</p>
-<h3>Why the original frame matters</h3>
-<p>Ring compares wave positions across the whole frame. It matched 100 of 100 GPT Image 2 originals and 0 of 100 after a centred crop from 1,254 to 1,128 pixels per side. Resizing the full images to 720 × 720 preserved all 100 matches.</p>
-<p>Fourteen tries several alignments. Ring does not yet search for the original framing. If you have a crop, try the original file before interpreting a low score.</p>
+<p>The first set used PNG files and the second used JPEGs. The 15 new images came from five prompts at three aspect ratios.</p>
+<h3>What can a match tell me?</h3>
+<p>Ring matched every image in the first set and only five in the new batch. Fourteen also flagged one of those 15 OpenAI images. These counts describe these samples only. A match or a miss alone cannot identify the source of an image.</p>
 </template>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modalHead"><h2 id="modalTitle"></h2><button id="shut" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="contents"></div></dialog>
 <div id="drop" hidden>Drop JPEG or PNG images here</div>
