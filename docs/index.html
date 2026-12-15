@@ -6,10 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <title>Fourteen + Ring · Image fingerprints</title>
-<link rel="stylesheet" href="./explorer.css">
+<link rel="stylesheet" href="./explorer.css?v=2">
 <link rel="preload" as="image" href="./examples/GPT2-072.png">
 <script src="./reference.js" defer></script>
-<script src="./explorer.js" defer></script>
+<script src="./explorer.js?v=2" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -31,7 +31,7 @@
 <input type="file" accept="image/jpeg,image/png" multiple hidden id="file">
 </div></header>
 <main class="wrap">
-<section class="intro"><div><h1>Image fingerprint explorer</h1><p>Compare the phase patterns found in OpenAI and Gemini images.</p></div><span class="privacy"><svg><use href="#lock"/></svg>Images stay on your device</span></section>
+<section class="intro"><div><h1>Image fingerprint explorer</h1><p>Different phase patterns in OpenAI and Gemini images may reflect different processing pipelines. <button id="evidence" aria-haspopup="dialog">See the evidence<svg><use href="#more"/></svg></button></p></div><span class="privacy"><svg><use href="#lock"/></svg>Images stay on your device</span></section>
 <div id="status" role="status" hidden><span id="progress"></span><button id="cancel">Cancel</button></div>
 <div class="workspace">
 <div class="left">
@@ -50,6 +50,7 @@
 <h2 id="verdict" aria-live="polite"></h2>
 <p id="detail"></p>
 <div id="results"></div>
+<p class="cropNote"><svg><use href="#info"/></svg><span>Use the uncropped original for Ring. Even a small crop can erase a match.</span></p>
 <button id="gridInfo" class="extra"><svg><use href="#grid"/></svg><span>Rendering grid</span><b id="gridValue"></b><svg><use href="#info"/></svg></button>
 <div id="exampleInfo"></div>
 </div>
@@ -70,7 +71,22 @@
 </section>
 <footer><span>Fourteen + Ring · Research edition 1.0</span><div class="links"><a href="./classic.html">Original Fourteen</a><a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen" target="_blank" rel="noopener">GitHub</a><button id="credits">Sources &amp; licences</button></div></footer>
 </main>
-<dialog id="modal"><div class="modalHead"><h2 id="modalTitle"></h2><button id="shut" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="contents"></div></dialog>
+<template id="study">
+<p>OpenAI and Google could apply a watermark at different stages or with different settings. The generator, resizing and compression can also leave patterns in an image. These measurements alone can’t identify the cause or confirm SynthID.</p>
+<h3>Which patterns matched?</h3>
+<table class="studyTable" aria-label="Images above each model’s threshold">
+<thead><tr><th scope="col">Image set</th><th scope="col">Ring</th><th scope="col">Fourteen</th></tr></thead>
+<tbody>
+<tr><th scope="row">GPT Image 2 · held out</th><td>200/200</td><td>0/200</td></tr>
+<tr><th scope="row">Gemini 3.1 Flash Image</th><td>0/40</td><td>40/40</td></tr>
+<tr><th scope="row">New OpenAI images</th><td>5/15</td><td>1/15</td></tr>
+</tbody></table>
+<p>The first two sets used different file formats, PNG and JPEG. The 15 new images came from five prompts at three aspect ratios. These small tests show how results can change across batches. A miss cannot rule out either provider.</p>
+<h3>Why the original frame matters</h3>
+<p>Ring compares wave positions across the whole frame. It matched 100 of 100 GPT Image 2 originals and 0 of 100 after a centred crop from 1,254 to 1,128 pixels per side. Resizing the full images to 720 × 720 preserved all 100 matches.</p>
+<p>Fourteen tries several alignments. Ring does not yet search for the original framing. If you have a crop, try the original file before interpreting a low score.</p>
+</template>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="modalHead"><h2 id="modalTitle"></h2><button id="shut" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="contents"></div></dialog>
 <div id="drop" hidden>Drop JPEG or PNG images here</div>
 <noscript>Enable JavaScript to run the two models locally.</noscript>
 

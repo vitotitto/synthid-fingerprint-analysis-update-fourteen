@@ -3,6 +3,17 @@
 body,h1,h2,h3,p{margin:0}button{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;background:none;color:inherit;gap:8px;border:0;border-radius:9px;padding:10px 14px;font-weight:600;font-size:14px}
 button:hover{background:#edf0f6}button:focus-visible,canvas:focus-visible{outline:3px solid #5a83fc;outline-offset:3px}button:disabled{cursor:default;opacity:.48}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 [hidden]{display:none!important}
+#evidence{padding:0 2px;font-size:inherit;gap:3px;color:var(--blue);white-space:nowrap;vertical-align:baseline}
+#evidence svg{width:14px;height:14px;align-self:center}
+.intro .privacy{flex:none}
+.cropNote{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:6px 0 1px}
+.cropNote svg{width:15px;height:15px;margin-top:2px}
+#contents .studyTable{table-layout:fixed;white-space:normal;font-size:13px;margin:12px 0}
+.studyTable th,.studyTable td{position:static;padding:9px 4px}
+.studyTable tbody th{background:transparent;font-weight:500}
+.studyTable :is(th,td):nth-child(2){color:var(--blue);text-align:right;width:23%;font-weight:600}
+.studyTable :is(th,td):nth-child(3){color:var(--teal);text-align:right;width:24%;font-weight:600}
+@media(max-width:440px){#contents .studyTable{font-size:12px}.studyTable th,.studyTable td{padding:8px 1px}.cropNote{font-size:12px}}
 .wrap{width:min(1120px,calc(100% - 84px));margin:auto}
 header{background:white;border-bottom:1px solid var(--line)}.nav,nav,.brand,.intro,.privacy,.subhead,.meta,.caption,.switch,.modalHead,footer,.caveat{display:flex;align-items:center}
 .nav,.intro,.meta,.caption,.subhead,footer,.modalHead{justify-content:space-between}.nav{min-height:78px;gap:12px}nav{gap:10px}
