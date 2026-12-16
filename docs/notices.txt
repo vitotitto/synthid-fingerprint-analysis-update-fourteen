@@ -20,6 +20,22 @@ with Zig 0.14.1 for wasm32-wasi without SIMD.
 https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.1.4.1
 https://github.com/ziglang/zig/tree/0.14.1
 
+Rosa Kardinal 02 by Laitche, 2013. Wikimedia Commons 1280 px rendition.
+https://commons.wikimedia.org/wiki/File:Rosa_Kardinal_02.jpg
+https://creativecommons.org/licenses/by/3.0/
+
+Highland calf and fox by Mark Adams, 2026. Original files with reduced gallery thumbnails.
+gpt-image-2/095.png and gpt-image-2.5-flare/1.png
+https://huggingface.co/datasets/bigdatamark/synthid-research/tree/af707a1b8823b277f260a1ebfbae3c9877d3d897
+Prompt curation and metadata under https://creativecommons.org/licenses/by/4.0/
+
+Diamond's landscape and portrait references were trained on AIGCGuard.
+Non-commercial research only. ERNIE Team, Baidu Inc.
+https://huggingface.co/datasets/ernie-research/AIGCGuard
+https://huggingface.co/datasets/ernie-research/AIGCGuard/blob/main/LICENSE.md
+Yiqian Zhang et al., Test-Time Curriculum for Open-Set AIGC Detection, 2026.
+https://arxiv.org/abs/2608.00559
+
 The ladybird and retriever are unmodified files from the author's Gemini
 download set. The three roses come from the study.
 The CC0 photographs are from the scikit-image example collection.

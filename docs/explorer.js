@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-function createEngine(){return new Worker('./dual-worker.js')}
+function createEngine(){return new Worker('./analysis-worker.js?v=4')}
 async function example(item){
  stop();
  const id=epoch;
@@ -21,62 +21,71 @@ async function example(item){
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const fmt=(x,k=3)=>x==null?'—':x.toFixed(k).replace('-','−');
 const signed=(x,k=3)=>(x>0?'+':'')+fmt(x,k);
-function summary(d){
- if(d.r.match && d.f.match)return 'Both fingerprints match';
- if(d.f.match && d.g.match)return 'Fourteen and grid match';
- if(d.f.match)return 'Fourteen fingerprint match';
- if(d.r.match)return 'Ring fingerprint match';
- if(d.r.score==null)return 'Partial result';
- return d.g.match?'Grid match only':'No fingerprint match';
-}
-const caps=[
- 'This GPT Image 2 seahorse meets the Ring threshold. Try the ladybird to see a Fourteen match.',
- 'This Gemini image matches Fourteen. Compare the two frequency maps to see how the models differ.',
- 'The Highland calf came from GPT Image 2. It matches both fingerprints, so a match alone cannot identify its source.',
- 'This photograph comes from the scikit-image collection. It has too few pixels for Ring.',
- 'This OpenAI example matches Ring. Compare its score with the seahorse and Highland calf.',
- 'This is the original rose. Select the next two images to compare the Fourteen scores.',
- 'Blurring the rose lowered the Fourteen score from 54.46 to 6.26. It still clears the threshold.',
- 'The regenerated rose also matches Fourteen. The original scored 54.46 and this version scored 6.68.'
-];
+const labels={f:'Fourteen',r:'Ring',m:'Multichannel',d:'Diamond'};
+const glyphs={f:'wave',r:'circle',m:'channels',d:'diamond'};
+const maps={f:'fourMap',r:'ringMap',d:'diamondMap'};
+const keys=Object.keys(labels);
 const routes={free:'Free alignment',centre:'Centred',full:'Full frame'};
-let active,report,model='r',view='',points=[],chosen=null,worker=null,epoch=0,items=[],busy=false,stopTimer;
-const tone=(v,key=model)=>v<0?'#dd6931':key==='r'?'#354de1':'#00816c';
+let active,report,model='f',view='',points=[],chosen=null,worker=null,epoch=0,items=[],busy=false,stopTimer;
+const tone=v=>v<0?'#ce713b':'#00685e';
 const attr=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
-function card(k){
- const d=report[k],r=k==='r',cut=fmt(d.threshold,r?3:4);
- const lo=r?Math.min(-.10,Math.floor(d.score*10)/10):Math.min(-2,Math.floor(d.score)),hi=r?Math.max(.5,Math.ceil(d.score*10)/10):Math.max(10,Math.ceil(d.score/5)*5);
- const pos=x=>Math.max(0,Math.min(100,100*(x-lo)/(hi-lo)));
- const status=d.match==null?'Unavailable':d.match?icon('check')+'Match':'Below cutoff';
- let el='<div class="model '+k+(d.match?' yes':'')+'"><div class="row"><div class="modelTitle">'+icon(r?'circle':'wave')+'<div><b>'+(r?'Ring':'Fourteen')+'</b><span>'+(r?'OpenAI':'Gemini')+'</span></div></div><span class="badge">'+status+'</span></div>';
- if(d.score==null)return el+'<p style="font-size:13px;margin-top:12px">'+(d.reason==='contrast'?'Not enough usable frequencies.':'Try a higher-resolution image.')+'</p></div>';
- const value=fmt(d.score,r?4:3);
- const a=pos(d.score),b=pos(0);
- return el+'<div class="score"><strong>'+value+'</strong><span>Threshold &nbsp;<b>'+cut+'</b></span></div><div class="track" aria-hidden="true"><i style="left:'+Math.min(a,b)+'%;width:'+Math.abs(b-a)+'%;'+(a<b?'transform:rotate(180deg)':'')+'"></i><em style="left:'+pos(d.threshold)+'%"></em></div><div class="scale"><span>'+fmt(lo,r?1:0)+'</span><span>'+(r?d.count.toLocaleString('en-GB')+' frequencies':'120 frequencies · '+routes[d.route])+'</span><span>'+fmt(hi,r?1:0)+'</span></div></div>';
+function summary(d){
+ const hits=keys.filter(k=>d[k].match);
+ if(hits.length>1)return hits.length+' fingerprints matched';
+ if(hits.length)return labels[hits[0]]+' match';
+ return keys.some(k=>d[k].match==null)?'Partial result':'No fingerprint match';
 }
+function displayed(k,d){
+ if(k==='m'&&d.phaseMatch&&!d.channelMatch){
+  return d.phase2>=.065?[d.phase2,.065,'Phase']:[d.phase15,.032,'Supported phase'];
+ }
+ return [d.score,d.threshold,labels[k]];
+}
+function card(k){
+ const d=report[k], [score,cut,name]=displayed(k,d);
+ const precision=k==='m'&&name===labels[k]?3:4;
+ const outcome=d.match==null?'Unavailable':d.match?'Match':'Below cutoff';
+ const lo=Math.min(0,score??0),hi=Math.max(cut*1.4,score??0);
+ const pct=x=>100*(x-lo)/(hi-lo);
+ const a=pct(score),b=pct(0);
+ const track=score==null?'':('<span class="track" aria-hidden="true"><i style="left:'+Math.min(a,b)+'%;width:'+Math.abs(b-a)+'%"></i><span style="left:'+a+'%"></span><em style="left:'+pct(cut)+'%"></em></span>');
+ return '<button class="model '+k+(d.match?' yes':'')+'" data-model="'+k+'" aria-haspopup="dialog">'+
+  '<span class="row"><b>'+icon(glyphs[k])+labels[k]+'</b><span class="outcome">'+(d.match?icon('check'):'')+outcome+'</span>'+icon('more')+'</span>'+
+  (score==null?'':('<span class="measurement"><strong>'+fmt(score,precision)+'</strong>'+track+'<span>Cutoff '+fmt(cut,precision)+'</span></span>'))+'</button>';
+}
+function details(k){
+ const d=report[k], t=fmt(d.threshold,4);
+ if(d.score==null)return modal(labels[k],'<p>'+(d.reason==='contrast'?'Insufficient detail.':'Try a larger image.')+'</p>');
+ const rows={
+  f:()=>[['Alignment',routes[d.route]],['Frequencies','120']],
+  r:()=>[['Frequencies',d.count.toLocaleString('en-GB')]],
+  m:()=>[['Main score',fmt(d.score,4)],['Phase A · cutoff 0.065',fmt(d.phase2,4)],['Phase B · cutoff 0.032',fmt(d.phase15,4)],['B support · minimum 0.70',fmt(d.support,4)]],
+  d:()=>Object.entries(d.scores).map(([s,x])=>[s[0].toUpperCase()+s.slice(1),fmt(x,5)])
+ }[k]();
+ const note={f:'Checks a repeating pattern at several alignments.',r:'Compares phase across the frame.',m:'The main score or either phase check can match. Phase B needs support.',d:'The highest of three reference scores counts.'};
+ const main=k==='m'?'Main cutoff':'Cutoff';
+ modal(labels[k],'<p>'+note[k]+'</p>'+rows.concat([[main,t]]).map(([s,x])=>'<div class="numline"><span>'+s+'</span><b>'+x+'</b></div>').join('')+
+  (k==='m'?'':'<button id="seeMap" class="primary">View map</button>'));
+ if(k!=='m')$('seeMap').onclick=()=>{$('modal').close();setModel(k);setView(k);$('stage').scrollIntoView({block:'center'})};
+}
+$('results').onclick=e=>{const b=e.target.closest('[data-model]');if(b)details(b.dataset.model)};
 function show(item){
  active=item;report=item.report;
- const {f,r,g}=report;
- $('photo').src=item.uri;$('photo').alt=item.name||'Local image';$('filename').textContent=item.file;
+ const {f,g}=report;
+ $('photo').src=item.uri;$('photo').alt=item.name||'Local image';
+ $('filename').textContent=item.file;
  $('size').textContent=f.width+' × '+f.height+' · '+report.format;
  $('sampleTitle').textContent=item.name||'';
  for(let i=0;i<samples.length;i++)$('gallery').children[i].setAttribute('aria-pressed',String(item===samples[i]));
  $('verdict').textContent=summary(report);
  $('resultType').textContent=item.name?'Example results':'Your image';
- $('detail').textContent=f.match&&r.match?'The image shares both statistical patterns. Each model reached its own threshold.':
-  f.match&&g.match?'Fourteen flagged its fingerprint. The separate grid check also found a repeating pattern.':
-  f.match?'Fourteen found a pattern seen in Gemini and Imagen reference images.':
-  r.match?'Ring found a pattern seen in the GPT Image 2 reference images.':
-  r.match==null?'Fourteen fell below its threshold. Ring could not assess this file.':
-  g.match?'Only the separate grid check reached its threshold. Neither fingerprint matched.':
-  'Both scores fell below their thresholds. This result leaves the source of the image open.';
- $('results').innerHTML=card('r')+card('f');
- $('gridValue').textContent=g.score==null?'Unavailable':(g.match?'Grid match':'Below cutoff')+' · '+fmt(g.score);
- const idx=samples.indexOf(item);
- $('exampleInfo').textContent=idx>=0?caps[idx]:'Each score has its own scale. A match indicates a shared statistical pattern and cannot establish the source of an image.';
- $('ringMap').disabled=$('rTab').disabled=r.score==null;
- setView('');setModel(r.score!=null&&(r.match||!f.match)?'r':'f');fit();table();
+ $('detail').textContent=keys.some(k=>report[k].match==null)?'Some checks need a larger or more detailed image.':'Scores alone can’t establish an image’s origin.';
+ $('results').innerHTML=keys.map(card).join('');
+ $('gridValue').textContent=g.score==null?'Unavailable':(g.match?'Match':'Below cutoff')+' · '+fmt(g.score);
+ for(const [k,id] of Object.entries(maps))$(id).disabled=$(k+'Tab').disabled=report[k].score==null;
+ setView('');setModel(Object.keys(maps).find(k=>report[k].match)||'f');fit();table();
 }
+
 function fit(){
  if(!report)return;
  const {width:w,height:h}=report.f,s=Math.min($('stage').clientWidth/w,$('stage').clientHeight/h);
@@ -84,9 +93,11 @@ function fit(){
 }
 new ResizeObserver(fit).observe($('stage'));
 function mapGrid(){return view==='f'&&model==='f'&&chosen!==null?report.f.maps[chosen]:report[view].grid}
-function mapLabel(){if(view)$('mapinfo').textContent=(view==='r'?'Ring':'Fourteen')+(view==='f'&&model==='f'&&chosen!==null?' · One frequency':'')+' · '+(view==='r'?'Blue':'Teal')+' raises the score, orange lowers it'}
+function mapLabel(){
+ if(view)$('mapinfo').textContent=labels[view]+(view==='f'&&chosen!==null?' · One frequency':'')+' · Teal adds, orange subtracts'
+}
 function setView(k){
- view=k;attr('original',!view);attr('ringMap',k==='r');attr('fourMap',k==='f');
+ view=k;attr('original',!view);for(const [key,id] of Object.entries(maps))attr(id,key===k);
  $('heat').hidden=$('mapinfo').hidden=!k;if(!k)return;
  const data=mapGrid(),peak=Math.max(1e-10,...data.flat().map(Math.abs)),ctx=$('heat').getContext('2d');
  ctx.clearRect(0,0,1000,1000);
@@ -101,33 +112,37 @@ $('heat').onpointermove=e=>{
 };
 $('heat').onpointerleave=mapLabel;
 $('original').onclick=()=>setView('');
-for(const k of ['r','f']){
+for(const [k,id] of Object.entries(maps)){
  $(k+'Tab').onclick=()=>setModel(k);
- $(k==='f'?'fourMap':'ringMap').onclick=()=>{setModel(k);setView(k)}
+ $(id).onclick=()=>{setModel(k);setView(k)}
 }
 function setModel(k){
- model=k;chosen=null;attr('rTab',k==='r');attr('fTab',k==='f');
+ model=k;chosen=null;
+ for(const key of Object.keys(maps))attr(key+'Tab',k===key);
  if(view)setView(k);
- const d=report[k],r=k==='r';
- $('note').textContent=r?'Ring compares the phase of brightness waves across the frame. Blue points agree with the reference. Orange points oppose it.':'Fourteen measures a repeating lattice. Teal points raise its score. Orange points lower it. Select a point to map its contribution.';
+ const d=report[k],r=k!=='f';
+ $('note').textContent=(k==='d'?'Showing the '+d.template+' reference. ':'')+'Teal raises the score. Orange lowers it.';
  $('phaseLabel').textContent=r?'Phase difference':'Weighted phase';
- $('polarNote').textContent=r?'More points to the right indicate closer alignment.':'Each vector shows a weighted frequency contribution.';
- const rows=r?[['Measured sites',d.count.toLocaleString('en-GB')],['Mean cosine',fmt(d.score,5)],['Match threshold',fmt(d.threshold)],['Margin',signed(d.score-d.threshold,4)]]:
+ $('polarNote').textContent=r?'Rightward peaks indicate closer alignment.':'Each line represents one frequency.';
+ const rows=k==='d'?[['Square',fmt(d.scores.square,5)],['Landscape',fmt(d.scores.landscape,5)],['Portrait',fmt(d.scores.portrait,5)],['Cutoff',fmt(d.threshold,4)]]:
+ r?[['Frequencies',d.count.toLocaleString('en-GB')],['Mean cosine',fmt(d.score,5)],['Cutoff',fmt(d.threshold)],['Margin',signed(d.score-d.threshold,4)]]:
  [['Core frequencies',signed(d.core)],['Other frequencies',signed(d.rest)],['Adjustment',signed(d.bias+Object.values(d.adjustments).reduce((s,x)=>s+x,0))],['Total score',fmt(d.score,4)]];
  $('numbers').innerHTML=rows.map(([a,b])=>'<div class="numline"><span>'+a+'</span><b>'+b+'</b></div>').join('');
  info(null);draw()
 }
+function siteAt(d,i){return model==='r'?sites[d.indices?.[i]??i]:d.sites[i]}
+function cosine(d,i){return d.cosines?d.cosines[i]/1000:Math.cos(d.angles[i]*Math.PI/180)}
 function info(i){
  const el=$('inspect');el.replaceChildren();const d=report[model];
- if(i==null){el.textContent=model==='r'?'The cutoff uses the average over all measured sites. One strongly aligned wave cannot establish a match.':'Select a dot on the map to see its fitted position and contribution to the Fourteen score.';return}
- const r=model==='r',site=r?sites[d.indices?.[i]??i]:d.sites[i];
- el.textContent='('+site.join(', ')+') · '+(r?'Phase offset '+d.angles[i]+'° · Cosine '+signed(d.cosines[i]/1000):signed(d.vectors[i][0],5)+' score units · Fitted at '+d.positions[i].map(v=>fmt(v,1)).join(', '));
+ if(i==null){el.textContent={r:'Ring averages the phase agreement.',f:'Select a dot to map one frequency.',d:'Diamond uses the highest weighted score.'}[model];return}
+ const site=siteAt(d,i);
+ el.textContent='('+site.join(', ')+') · '+(model!=='f'?'Phase '+d.angles[i]+'° · Cosine '+signed(cosine(d,i)):signed(d.vectors[i][0],5)+' score units · Fitted at '+d.positions[i].map(v=>fmt(v,1)).join(', '));
  if(chosen!=null){
  const clear=document.createElement('button');clear.textContent='Clear selection ×';clear.onclick=()=>{chosen=null;info(null);draw();if(view)setView(view)};el.append(document.createElement('br'),clear);
  }
 }
 function draw(){
- const d=report[model],r=model==='r',a=$('scatter').getContext('2d'),b=$('polar').getContext('2d');
+ const d=report[model],r=model!=='f',a=$('scatter').getContext('2d'),b=$('polar').getContext('2d');
  const line=(ctx,x,y,X,Y,col='#dae1e9',lw=1.5)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.stroke()};
  const dot=(c,x,y,s,col)=>{c.beginPath();c.arc(x,y,s,0,2*Math.PI);c.fillStyle=col;c.fill()};
  const label=(c,x,y,s)=>{c.fillStyle='#63748a';c.textAlign='center';c.font='21px Segoe UI, sans-serif';c.fillText(s,x,y)};
@@ -142,7 +157,7 @@ function draw(){
  points=[];
  const max=r?1:Math.max(1e-6,...d.vectors.map(z=>Math.abs(z[0])));
  for(let i=0;i<(r?d.count:120);i++){
- const [y,x]=r?sites[d.indices?.[i]??i]:d.sites[i],v=r?d.cosines[i]/1000:d.vectors[i][0];
+ const [y,x]=siteAt(d,i),v=r?cosine(d,i):d.vectors[i][0];
  const radius=r?1.45:3.3+4*Math.sqrt(Math.abs(v)/max);
  for(const sign of [1,-1]){
  const [xx,yy]=xy(y*sign,x*sign);points.push([xx,yy,i]);a.globalAlpha=r?.25+.56*Math.abs(v):.85;dot(a,xx,yy,radius,tone(v));
@@ -180,7 +195,11 @@ function table(){
  for(const item of items){
  const row=$('rows').insertRow();if(item===active)row.className='active';
  const button=document.createElement('button');button.textContent=item.file;button.title=item.file;button.onclick=()=>{stop();show(item);$('stage').scrollIntoView({block:'center'})};row.insertCell().append(button);
- for(const k of ['r','f','g'])row.insertCell().textContent=fmt(item.report[k].score,4);
+ for(const k of ['f','r','m','d','g']){
+  const d=item.report[k],cell=row.insertCell();
+  cell.textContent=fmt(displayed(k,d)[0],4)+(d.match?' ✓':'');
+  if(k==='m'&&d.phaseMatch&&!d.channelMatch)cell.title='Phase score';
+ }
  row.insertCell().textContent=summary(item.report)
  }
 }
@@ -195,7 +214,7 @@ function run(bytes,progress){
     if(data.status){notify(progress+' · '+data.status);return}
     clearTimeout(stopTimer);data.report?resolve(data.report):reject(Error(data.error))
   };
-  const fail=()=>{clearTimeout(stopTimer);worker?.terminate();worker=null;reject(Error('The analysis stopped. Check your connection and try a smaller file or another browser.'))};
+  const fail=()=>{clearTimeout(stopTimer);worker?.terminate();worker=null;reject(Error('Analysis stopped. Try a smaller file.'))};
   worker.onerror=fail;stopTimer=setTimeout(fail,150000);worker.postMessage({bytes},[bytes])
  })
 }
@@ -231,30 +250,31 @@ document.addEventListener('paste',e=>{if(e.clipboardData.files.length)openFiles(
 function modal(title,html){
  $('modalTitle').textContent=title;$('contents').innerHTML=html;$('modal').showModal();$('contents').scrollTop=0
 }
-$('evidence').onclick=()=>modal('Fingerprint test results',$('study').innerHTML);
+$('evidence').onclick=()=>modal('Test results',$('study').innerHTML);
 $('shut').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal')&&(e.clientX<$('modal').getBoundingClientRect().left||e.clientX>$('modal').getBoundingClientRect().right||e.clientY<$('modal').getBoundingClientRect().top||e.clientY>$('modal').getBoundingClientRect().bottom))$('modal').close()};
-$('credits').onclick=()=>modal('Sources & licences',"<h3>Fourteen + Ring</h3><p><a href=\"https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen\" target=\"_blank\" rel=\"noopener\">Project and source code</a> by vitotitto. <a href=\"./notices.txt\" target=\"_blank\" rel=\"noopener\">Fourteen example credits and software licences</a>.</p><h3>OpenAI examples</h3><p>Mark Adams, <a href=\"https://huggingface.co/datasets/bigdatamark/synthid-research/tree/af707a1b8823b277f260a1ebfbae3c9877d3d897\" target=\"_blank\" rel=\"noopener\">SynthID Research Set</a>, 2026. Prompt curation and dataset metadata under <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>.</p><p>Seahorse and Highland calf come from gpt-image-2/072.png and gpt-image-2/095.png. Fox comes from gpt-image-2.5-flare/1.png. Display names are shortened and gallery thumbnails are reduced. Scores use the original files.</p>");
-const aboutGrid='<p>The grid check measures 112 repeating frequencies in brightness and two colour differences. It follows the pixel dimensions of the image. A score of 0.250 or higher resembles the grid learned from GPT Image 2.</p><p>This extra check looks for a regular grid of pixels. It stays separate from the two fingerprint scores. Only images at least 480 pixels on each side and no more than 2,400 pixels on the long side are scored.</p><h3>What the new test showed</h3><p>Ring matched 200 of 200 held-out images from the original GPT collection, then 5 of 15 new OpenAI generations. The grid matched 12 of the 15 originals and none after resizing to 1,000 × 1,000. One forest image also crossed Fourteen’s threshold. Use original files when possible.</p>';
-$('gridInfo').onclick=()=>modal('Rendering grid',aboutGrid);
-$('help').onclick=()=>modal('How it works','<p>Choose <b>Upload your images</b>, drop files onto the page or paste an image. Use JPEG or opaque PNG files. Select several to compare them. On first use, your browser downloads about 31 MiB of analysis tools from this site. Your images are analysed locally in this tab. Examples use saved results from the same models.</p><h3>Ring · OpenAI</h3><p>Ring measures phase agreement at 8,192 frequencies learned from 196 GPT Image 2 images. The score is a mean cosine, from −1 to 1. A match starts at 0.050. Edits can weaken the pattern. Ring may be unable to score small images.</p><h3>Fourteen · Gemini</h3><p>The original model measures 120 frequencies after a resize and JPEG pass. It tries several alignments. The selected score must exceed 3.66856565. It can also match images from other sources.</p><p><a href="./classic.html">Open the original Fourteen explorer</a> for the wave reconstruction and rose comparison.</p><h3>Reading the result</h3><p>The app flags a fingerprint when its score meets the model’s matching rule. The dark tick marks the threshold. Compare each score with its own threshold. The scores use different scales and cannot tell you the probability that a particular tool made the image.</p><h3>Reading the maps</h3><p>Colour shows which areas raise or lower the score, with other model choices fixed. These maps do not locate edits. The frequency plot mirrors each point because the input is real. Ring shows a histogram of phase differences, with perfect agreement pointing right. Fourteen shows weighted contributions.</p><h3>Rendering grid</h3>'+aboutGrid+'<h3>Limits and privacy</h3><p>Use one-frame files up to 24 megapixels and 24 MiB. The site receives requests for app files and examples. Your selected images stay in the browser. Clear the session or close the tab to release images. Only exported files persist.</p>');
+$('credits').onclick=()=>modal('Sources & licences',$('sources').innerHTML);
+$('gridInfo').onclick=()=>modal('Pixel grid','<p>This separate check looks for a repeating grid. It does not affect the result.</p><p>Cutoff 0.250 · 480–2,400 px per side.</p>');
+$('help').onclick=()=>modal('How it works',$('about').innerHTML);
 function download(filename,body,type){
  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
 function exportCSV(){
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['file','width','height','ring','ring_match','fourteen','fourteen_match','grid','grid_match','result']];
- for(const {file,report:d} of (items.length?items:[active]))rows.push([/^[\s=+@-]/.test(file)?"'"+file:file,d.f.width,d.f.height,d.r.score,d.r.match,d.f.score,d.f.match,d.g.score,d.g.match,summary(d)]);
- download('Fourteen-Ring.csv',rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')
+ const rows=[['file','width','height','ring','ring_match','fourteen','fourteen_match','grid','grid_match','result','multichannel','multichannel_match','phase_a','phase_b','support','phase_match','diamond','diamond_match','square','landscape','portrait']];
+ for(const {file,report:d} of (items.length?items:[active]))rows.push([/^[\s=+@-]/.test(file)?"'"+file:file,d.f.width,d.f.height,d.r.score,d.r.match,d.f.score,d.f.match,d.g.score,d.g.match,summary(d),
+  d.m.score,d.m.match,d.m.phase2,d.m.phase15,d.m.support,d.m.phaseMatch,
+  d.d.score,d.d.match,d.d.scores?.square,d.d.scores?.landscape,d.d.scores?.portrait]);
+ download('Fourteen.csv',rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')
 }
 $('csv').onclick=exportCSV;
 $('export').onclick=()=>{
- modal('Export results','<p>The JSON includes the selected image’s scores, frequencies and contribution maps. The CSV contains '+(items.length?'all '+items.length+' local session results':'the current example')+'. Neither export includes image pixels.</p><button id="json" class="primary">Selected image · JSON</button><button id="download" class="outline">Scores · CSV</button>');
+ modal('Export results','<button id="json" class="primary">Selected image · JSON</button><button id="download" class="outline">'+(items.length?'Session':'Example')+' · CSV</button>');
  $('download').onclick=exportCSV;
- $('json').onclick=()=>download('Fourteen-Ring.json',JSON.stringify({version:'1.0',file:active.file,result:summary(report),report,ringFrequencies:sites,units:'Ring cosines are scaled by 1000 and angles are in degrees.'}),'application/json');
+ $('json').onclick=()=>download('Fourteen.json',JSON.stringify({version:'2.0',file:active.file,result:summary(report),report,ringFrequencies:sites,units:'Ring cosines are scaled by 1000 and angles are in degrees.'}),'application/json');
 };
 for(const item of samples){
  const b=document.createElement('button'),img=new Image();img.src=item.thumb;img.alt=item.name;b.title=item.name;b.append(img);b.onclick=()=>example(item);$('gallery').append(b);
 }
-for(const id of ['help','choose','export'])$(id).setAttribute('aria-label',$(id).textContent);
+for(const id of ['help','choose','export','evidence'])$(id).setAttribute('aria-label',$(id).textContent);
 show(samples[0]);

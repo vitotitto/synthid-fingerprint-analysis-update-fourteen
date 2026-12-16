@@ -5,11 +5,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<title>Fourteen + Ring · Image fingerprints</title>
-<link rel="stylesheet" href="./explorer.css?v=3">
-<link rel="preload" as="image" href="./examples/GPT2-072.png">
-<script src="./reference.js" defer></script>
-<script src="./explorer.js?v=3" defer></script>
+<title>Fourteen · Image fingerprints</title>
+<link rel="stylesheet" href="./explorer.css?v=4">
+<link rel="preload" as="image" href="./examples/kardinal.jpg">
+<script src="./reference.js?v=4" defer></script>
+<script src="./explorer.js?v=4" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -24,20 +24,21 @@
 <symbol id="wave" viewBox="0 0 24 24"><path d="M2 11v3m4-8v11m4-14v18m4-14v10m4-12v14m4-9v4"/></symbol>
 <symbol id="more" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="diamond" viewBox="0 0 24 24"><path d="M12 1 23 12 12 23 1 12Z M12 6 18 12 12 18 6 12Z"/></symbol>
+<symbol id="channels" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6.2"/><circle cx="7.5" cy="15" r="6.2"/><circle cx="16.5" cy="15" r="6.2"/></symbol>
 </svg>
 <header><div class="wrap nav">
-<div class="brand"><svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-26 20 20)" fill="none" stroke-width="2.25"><ellipse cx="14" cy="20" rx="9" ry="16"/><ellipse cx="20" cy="20" rx="9" ry="16"/><ellipse cx="26" cy="20" rx="9" ry="16"/></g></svg>Fourteen <span>+</span> Ring</div>
-<nav><button id="help" title="How it works"><svg><use href="#info"/></svg>How it works</button><button class="outline" id="export" title="Export results"><svg><use href="#down"/></svg>Export</button></nav>
+<div class="brand"><img class="logo" src="mark.svg" alt="">Fourteen</div>
+<nav><button id="help">How it works</button><button id="evidence" aria-haspopup="dialog">Test results</button><button class="outline" id="export" title="Export results"><svg><use href="#down"/></svg><span>Export</span></button></nav>
 <input type="file" accept="image/jpeg,image/png" multiple hidden id="file">
 </div></header>
 <main class="wrap">
 <section class="intro">
-<div><h1>Image fingerprint explorer</h1>
-<p>The app checks your image for statistical fingerprints seen in OpenAI and Gemini images and flags any matches.</p>
-<button id="evidence" aria-haspopup="dialog">View test results<svg><use href="#more"/></svg></button></div>
+<div><h1>Image fingerprints</h1>
+<p>Check for statistical patterns seen in AI-generated images.</p></div>
 <div class="upload">
 <button class="primary" id="choose" aria-describedby="local"><svg><use href="#up"/></svg>Upload your images</button>
-<span class="privacy" id="local"><svg><use href="#lock"/></svg>Images stay on your device</span>
+<span class="privacy" id="local"><svg><use href="#lock"/></svg>Your images stay on this device</span>
 </div>
 </section>
 <div id="status" role="status" hidden><span id="progress"></span><button id="cancel">Cancel</button></div>
@@ -45,12 +46,17 @@
 <div class="left">
 <div class="preview">
 <div class="stage" id="stage"><div id="frame"><img id="photo" alt="Selected image"><canvas width="1000" height="1000" id="heat" hidden></canvas></div>
-<div class="views" aria-label="Image view"><button id="original" aria-pressed="true"><svg><use href="#pic"/></svg>Original</button><button id="ringMap" aria-pressed="false">Ring map</button><button id="fourMap" aria-pressed="false">Fourteen map</button></div>
+<div class="views" role="group" aria-label="Image and score maps">
+<button id="original" aria-pressed="true">Original</button>
+<button id="fourMap" aria-pressed="false" title="Fourteen map">Fourteen</button>
+<button id="ringMap" aria-pressed="false" title="Ring map">Ring</button>
+<button id="diamondMap" aria-pressed="false" title="Diamond map">Diamond</button>
+</div>
 <div id="mapinfo" hidden></div>
 </div>
 <div class="meta"><strong id="filename"></strong><span id="size"></span></div>
 </div>
-<div class="caption"><strong>Try an example</strong><span id="sampleTitle"></span></div>
+<div class="caption"><strong>Examples</strong><span id="sampleTitle"></span></div>
 <div id="gallery" class="gallery"></div>
 </div>
 <div class="analysis">
@@ -58,43 +64,51 @@
 <h2 id="verdict" aria-live="polite"></h2>
 <p id="detail"></p>
 <div id="results"></div>
-<button id="gridInfo" class="extra"><svg><use href="#grid"/></svg><span>Rendering grid</span><b id="gridValue"></b><svg><use href="#info"/></svg></button>
-<div id="exampleInfo"></div>
+<button id="gridInfo" class="extra"><svg><use href="#grid"/></svg><span>Pixel grid</span><b id="gridValue"></b><svg><use href="#info"/></svg></button>
+
 </div>
 </div>
 <section id="history" hidden>
 <div class="subhead"><h2>Session results</h2><div class="switch"><button id="csv">Save CSV</button><button id="clear">Clear session</button></div></div>
-<div class="tableWrap"><table><thead><tr><th>Image</th><th>Ring</th><th>Fourteen</th><th>Grid</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tableWrap"><table><thead><tr><th>Image</th><th>Fourteen</th><th>Ring</th><th>Multichannel</th><th>Diamond</th><th>Grid</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <section class="lab">
-<div class="subhead"><h2>Frequency explorer</h2><div class="switch"><button id="rTab" aria-pressed="true">Ring</button><button id="fTab" aria-pressed="false">Fourteen</button></div></div>
+<div class="subhead"><h2>Frequency explorer</h2><div class="switch"><button id="fTab" aria-pressed="true">Fourteen</button><button id="rTab" aria-pressed="false">Ring</button><button id="dTab" aria-pressed="false">Diamond</button></div></div>
 <p id="note"></p>
 <div class="tiles">
-<article><h3>Frequency map</h3><canvas id="scatter" width="640" height="476"></canvas><small>Cycles per frame · Point to inspect a frequency</small></article>
+<article><h3>Frequency map</h3><canvas id="scatter" width="640" height="476"></canvas><small>Cycles per frame · Select a point</small></article>
 <article><h3 id="phaseLabel">Phase agreement</h3><canvas id="polar" width="640" height="476"></canvas><small id="polarNote"></small></article>
 <article class="numbers"><h3>Score details</h3><div id="numbers"></div><div id="inspect"></div></article>
 </div>
-<p class="caveat"><svg><use href="#info"/></svg>A match means the image shares a statistical pattern with the reference images. It cannot establish who made the image or which tool they used.</p>
 </section>
-<footer><span>Fourteen + Ring · Research edition 1.0</span><div class="links"><a href="./classic.html">Original Fourteen</a><a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen" target="_blank" rel="noopener">GitHub</a><button id="credits">Sources &amp; licences</button></div></footer>
+<footer><span>Fourteen · Non-commercial research</span><div class="links"><a href="./classic.html">Original Fourteen</a><a href="https://github.com/vitotitto/synthid-fingerprint-analysis-update-fourteen" target="_blank" rel="noopener">GitHub</a><button id="credits">Sources &amp; licences</button></div></footer>
 </main>
 <template id="study">
-<p>A statistical fingerprint is a pattern that recurs across images of different subjects. Ring looks for one seen in GPT Image 2 examples. Fourteen looks for another seen in Gemini and Imagen examples.</p>
-<h3>How often did each fingerprint match?</h3>
-<p>Each cell shows how many images met that model’s threshold out of the total tested. An image can match both fingerprints or neither.</p>
-<table class="studyTable" aria-label="Images above each model’s threshold">
-<thead><tr><th scope="col">Image set</th><th scope="col">Ring</th><th scope="col">Fourteen</th></tr></thead>
+<p>Matches on held-out AIGCGuard images.</p>
+<table class="studyTable">
+<thead><tr><th>Image set</th><th>Diamond</th><th>Any check</th></tr></thead>
 <tbody>
-<tr><th scope="row">GPT Image 2 · held out</th><td>200/200</td><td>0/200</td></tr>
-<tr><th scope="row">Gemini 3.1 Flash Image</th><td>0/40</td><td>40/40</td></tr>
-<tr><th scope="row">New OpenAI images</th><td>5/15</td><td>1/15</td></tr>
+<tr><td>GPT Image 2 · PNG</td><td>170/192</td><td>183/192</td></tr>
+<tr><td>Same files · JPEG 80</td><td>157/192</td><td>168/192</td></tr>
+<tr><td>Photographs</td><td>0/251</td><td>6/251</td></tr>
 </tbody></table>
-<p>The first set used PNG files and the second used JPEGs. The 15 new images came from five prompts at three aspect ratios.</p>
-<h3>What can a match tell me?</h3>
-<p>Ring matched every image in the first set and only five in the new batch. Fourteen also flagged one of those 15 OpenAI images. These counts describe these samples only. A match or a miss alone cannot identify the source of an image.</p>
+<p>Six photos triggered false matches. Results vary by dataset.</p>
+</template>
+<template id="about">
+<p>Choose, drop or paste a JPEG or opaque PNG. Up to 24 MP.</p>
+<p>Fourteen, Ring and Diamond compare wave patterns. Multichannel checks colour, texture and phase.</p>
+<p>Scores use different scales. Select a row for details.</p>
+<p>Checks run locally. The first scan downloads about 33 MB of tools.</p>
+</template>
+<template id="sources">
+<p><a href="https://commons.wikimedia.org/wiki/File:Rosa_Kardinal_02.jpg">Rosa Kardinal 02</a> by Laitche · 1,280 px · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+<p>Calf and fox from Mark Adams’ <a href="https://huggingface.co/datasets/bigdatamark/synthid-research/tree/af707a1b8823b277f260a1ebfbae3c9877d3d897">research set</a> · reduced thumbnails · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 metadata</a>.</p>
+<p>Diamond’s landscape and portrait references use <a href="https://huggingface.co/datasets/ernie-research/AIGCGuard">AIGCGuard</a> · <a href="https://huggingface.co/datasets/ernie-research/AIGCGuard/blob/main/LICENSE.md">non-commercial use</a>.</p>
+<p>Zhang et al., <a href="https://arxiv.org/abs/2608.00559">Test-Time Curriculum for Open-Set AIGC Detection</a> (2026).</p>
+<p><a href="./notices.txt" target="_blank" rel="noopener">Full credits and software licences</a></p>
 </template>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modalHead"><h2 id="modalTitle"></h2><button id="shut" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="contents"></div></dialog>
 <div id="drop" hidden>Drop JPEG or PNG images here</div>
-<noscript>Enable JavaScript to run the two models locally.</noscript>
+<noscript>Enable JavaScript to run the checks locally.</noscript>
 
 </body></html>
