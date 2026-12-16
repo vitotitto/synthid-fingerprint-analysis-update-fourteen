@@ -58,9 +58,10 @@ p,.privacy,.meta,.caption span,small,footer{color:var(--dim)}
 .model:hover,.extra:hover{background:#edf1eb}
 .row{gap:12px}
 .row b{font-size:17px;letter-spacing:-.3px;font-weight:600;gap:11px}
+.provider{font-size:13px;font-weight:450;letter-spacing:0;color:var(--dim);margin-left:6px;padding-left:10px;border-left:1px solid #c6cfc9}
 .row b svg{color:var(--green);width:24px;height:24px;stroke-width:1.5}
 .row>svg{width:15px;color:#66756d}
-.outcome{margin-left:auto;color:var(--dim);font-weight:450;font-size:13px;gap:5px}
+.outcome{white-space:nowrap;margin-left:auto;color:var(--dim);font-weight:450;font-size:13px;gap:5px}
 .yes .outcome{color:var(--green);font-weight:650}
 .measurement{color:var(--dim);font-weight:400;font-size:12px;gap:14px;margin:11px 0 0 35px;font-variant-numeric:tabular-nums}
 .measurement strong{color:var(--ink);font-size:16px;min-width:66px;font-weight:550}
@@ -175,6 +176,9 @@ dialog::backdrop{background:#13201d80}
  .links a,footer button{font-size:12px}
  dialog{padding:18px}
  #contents{font-size:14px}
+}
+@media(max-width:380px){
+ .provider{display:block;margin:0;padding:0;border:0;font-size:12px}
 }
 @media(max-width:365px){
  nav button{padding:7px 3px}

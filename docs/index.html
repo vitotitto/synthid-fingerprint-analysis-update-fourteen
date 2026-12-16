@@ -6,10 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <title>Fourteen · Image fingerprints</title>
-<link rel="stylesheet" href="./explorer.css?v=4">
+<link rel="stylesheet" href="./explorer.css?v=5">
 <link rel="preload" as="image" href="./examples/kardinal.jpg">
 <script src="./reference.js?v=4" defer></script>
-<script src="./explorer.js?v=4" defer></script>
+<script src="./explorer.js?v=5" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -70,7 +70,7 @@
 </div>
 <section id="history" hidden>
 <div class="subhead"><h2>Session results</h2><div class="switch"><button id="csv">Save CSV</button><button id="clear">Clear session</button></div></div>
-<div class="tableWrap"><table><thead><tr><th>Image</th><th>Fourteen</th><th>Ring</th><th>Multichannel</th><th>Diamond</th><th>Grid</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tableWrap"><table><thead><tr><th>Image</th><th>Fourteen</th><th>Ring</th><th>Multichannel</th><th>Diamond</th><th>Grid</th><th>Result</th><th>Matched references</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <section class="lab">
 <div class="subhead"><h2>Frequency explorer</h2><div class="switch"><button id="fTab" aria-pressed="true">Fourteen</button><button id="rTab" aria-pressed="false">Ring</button><button id="dTab" aria-pressed="false">Diamond</button></div></div>
@@ -96,7 +96,8 @@
 </template>
 <template id="about">
 <p>Choose, drop or paste a JPEG or opaque PNG. Up to 24 MP.</p>
-<p>Fourteen, Ring and Diamond compare wave patterns. Multichannel checks colour, texture and phase.</p>
+<p>Fourteen looks for patterns seen in Google’s Gemini and Imagen. Ring, Multichannel and Diamond look for patterns seen in OpenAI’s GPT Image.</p>
+<p>A match can’t confirm who made an image.</p>
 <p>Scores use different scales. Select a row for details.</p>
 <p>Checks run locally. The first scan downloads about 33 MB of tools.</p>
 </template>

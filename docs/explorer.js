@@ -22,6 +22,9 @@ const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const fmt=(x,k=3)=>x==null?'—':x.toFixed(k).replace('-','−');
 const signed=(x,k=3)=>(x>0?'+':'')+fmt(x,k);
 const labels={f:'Fourteen',r:'Ring',m:'Multichannel',d:'Diamond'};
+// These describe the reference sets. Scores do not identify an image's creator.
+const providers={f:'Google',r:'OpenAI',m:'OpenAI',d:'OpenAI'};
+const families={f:'Gemini and Imagen',r:'GPT Image 2',m:'GPT Image',d:'GPT Image 2'};
 const glyphs={f:'wave',r:'circle',m:'channels',d:'diamond'};
 const maps={f:'fourMap',r:'ringMap',d:'diamondMap'};
 const keys=Object.keys(labels);
@@ -29,6 +32,16 @@ const routes={free:'Free alignment',centre:'Centred',full:'Full frame'};
 let active,report,model='f',view='',points=[],chosen=null,worker=null,epoch=0,items=[],busy=false,stopTimer;
 const tone=v=>v<0?'#ce713b':'#00685e';
 const attr=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
+function matchedProviders(d){
+ return [...new Set(keys.filter(k=>d[k].match).map(k=>providers[k]))];
+}
+function contextLine(d){
+ const sources=matchedProviders(d);
+ if(sources.length>1)return 'Patterns match both Google and OpenAI examples. Origin unclear.';
+ if(sources.length)return 'Similar to '+sources[0]+' examples. Origin unconfirmed.';
+ if(keys.some(k=>d[k].match==null))return 'Some checks need a larger or more detailed image.';
+ return 'Provider labels show where each pattern was observed.';
+}
 function summary(d){
  const hits=keys.filter(k=>d[k].match);
  if(hits.length>1)return hits.length+' fingerprints matched';
@@ -50,12 +63,13 @@ function card(k){
  const a=pct(score),b=pct(0);
  const track=score==null?'':('<span class="track" aria-hidden="true"><i style="left:'+Math.min(a,b)+'%;width:'+Math.abs(b-a)+'%"></i><span style="left:'+a+'%"></span><em style="left:'+pct(cut)+'%"></em></span>');
  return '<button class="model '+k+(d.match?' yes':'')+'" data-model="'+k+'" aria-haspopup="dialog">'+
-  '<span class="row"><b>'+icon(glyphs[k])+labels[k]+'</b><span class="outcome">'+(d.match?icon('check'):'')+outcome+'</span>'+icon('more')+'</span>'+
+  '<span class="row"><b>'+icon(glyphs[k])+'<span>'+labels[k]+' <span class="provider">'+providers[k]+'</span></span></b><span class="outcome">'+(d.match?icon('check'):'')+outcome+'</span>'+icon('more')+'</span>'+
   (score==null?'':('<span class="measurement"><strong>'+fmt(score,precision)+'</strong>'+track+'<span>Cutoff '+fmt(cut,precision)+'</span></span>'))+'</button>';
 }
 function details(k){
  const d=report[k], t=fmt(d.threshold,4);
- if(d.score==null)return modal(labels[k],'<p>'+(d.reason==='contrast'?'Insufficient detail.':'Try a larger image.')+'</p>');
+ const reference='<div class="numline"><span>Seen in</span><b>'+providers[k]+' · '+families[k]+'</b></div>';
+ if(d.score==null)return modal(labels[k],reference+'<p>'+(d.reason==='contrast'?'Insufficient detail.':'Try a larger image.')+'</p>');
  const rows={
   f:()=>[['Alignment',routes[d.route]],['Frequencies','120']],
   r:()=>[['Frequencies',d.count.toLocaleString('en-GB')]],
@@ -64,7 +78,7 @@ function details(k){
  }[k]();
  const note={f:'Checks a repeating pattern at several alignments.',r:'Compares phase across the frame.',m:'The main score or either phase check can match. Phase B needs support.',d:'The highest of three reference scores counts.'};
  const main=k==='m'?'Main cutoff':'Cutoff';
- modal(labels[k],'<p>'+note[k]+'</p>'+rows.concat([[main,t]]).map(([s,x])=>'<div class="numline"><span>'+s+'</span><b>'+x+'</b></div>').join('')+
+ modal(labels[k],reference+'<p>'+note[k]+'</p>'+rows.concat([[main,t]]).map(([s,x])=>'<div class="numline"><span>'+s+'</span><b>'+x+'</b></div>').join('')+
   (k==='m'?'':'<button id="seeMap" class="primary">View map</button>'));
  if(k!=='m')$('seeMap').onclick=()=>{$('modal').close();setModel(k);setView(k);$('stage').scrollIntoView({block:'center'})};
 }
@@ -79,7 +93,7 @@ function show(item){
  for(let i=0;i<samples.length;i++)$('gallery').children[i].setAttribute('aria-pressed',String(item===samples[i]));
  $('verdict').textContent=summary(report);
  $('resultType').textContent=item.name?'Example results':'Your image';
- $('detail').textContent=keys.some(k=>report[k].match==null)?'Some checks need a larger or more detailed image.':'Scores alone can’t establish an image’s origin.';
+ $('detail').textContent=contextLine(report);
  $('results').innerHTML=keys.map(card).join('');
  $('gridValue').textContent=g.score==null?'Unavailable':(g.match?'Match':'Below cutoff')+' · '+fmt(g.score);
  for(const [k,id] of Object.entries(maps))$(id).disabled=$(k+'Tab').disabled=report[k].score==null;
@@ -200,7 +214,8 @@ function table(){
   cell.textContent=fmt(displayed(k,d)[0],4)+(d.match?' ✓':'');
   if(k==='m'&&d.phaseMatch&&!d.channelMatch)cell.title='Phase score';
  }
- row.insertCell().textContent=summary(item.report)
+ row.insertCell().textContent=summary(item.report);
+ row.insertCell().textContent=matchedProviders(item.report).join(', ')||'—'
  }
 }
 function stop(){epoch++;clearTimeout(stopTimer);if(busy){worker?.terminate();worker=null}busy=false;$('status').hidden=true;$('drop').hidden=true}
@@ -254,24 +269,26 @@ $('evidence').onclick=()=>modal('Test results',$('study').innerHTML);
 $('shut').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal')&&(e.clientX<$('modal').getBoundingClientRect().left||e.clientX>$('modal').getBoundingClientRect().right||e.clientY<$('modal').getBoundingClientRect().top||e.clientY>$('modal').getBoundingClientRect().bottom))$('modal').close()};
 $('credits').onclick=()=>modal('Sources & licences',$('sources').innerHTML);
-$('gridInfo').onclick=()=>modal('Pixel grid','<p>This separate check looks for a repeating grid. It does not affect the result.</p><p>Cutoff 0.250 · 480–2,400 px per side.</p>');
+$('gridInfo').onclick=()=>modal('Pixel grid','<p>This grid appears in some OpenAI images. It does not affect the result.</p><p>Cutoff 0.250 · 480–2,400 px per side.</p>');
 $('help').onclick=()=>modal('How it works',$('about').innerHTML);
 function download(filename,body,type){
  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
 function exportCSV(){
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['file','width','height','ring','ring_match','fourteen','fourteen_match','grid','grid_match','result','multichannel','multichannel_match','phase_a','phase_b','support','phase_match','diamond','diamond_match','square','landscape','portrait']];
+ const rows=[['file','width','height','ring','ring_match','fourteen','fourteen_match','grid','grid_match','result','multichannel','multichannel_match','phase_a','phase_b','support','phase_match','diamond','diamond_match','square','landscape','portrait','matched_reference_providers']];
  for(const {file,report:d} of (items.length?items:[active]))rows.push([/^[\s=+@-]/.test(file)?"'"+file:file,d.f.width,d.f.height,d.r.score,d.r.match,d.f.score,d.f.match,d.g.score,d.g.match,summary(d),
   d.m.score,d.m.match,d.m.phase2,d.m.phase15,d.m.support,d.m.phaseMatch,
-  d.d.score,d.d.match,d.d.scores?.square,d.d.scores?.landscape,d.d.scores?.portrait]);
+  d.d.score,d.d.match,d.d.scores?.square,d.d.scores?.landscape,d.d.scores?.portrait,matchedProviders(d).join(', ')]);
  download('Fourteen.csv',rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')
 }
 $('csv').onclick=exportCSV;
 $('export').onclick=()=>{
  modal('Export results','<button id="json" class="primary">Selected image · JSON</button><button id="download" class="outline">'+(items.length?'Session':'Example')+' · CSV</button>');
  $('download').onclick=exportCSV;
- $('json').onclick=()=>download('Fourteen.json',JSON.stringify({version:'2.0',file:active.file,result:summary(report),report,ringFrequencies:sites,units:'Ring cosines are scaled by 1000 and angles are in degrees.'}),'application/json');
+ $('json').onclick=()=>download('Fourteen.json',JSON.stringify({version:'2.0',file:active.file,result:summary(report),
+  referenceProviders:Object.fromEntries(keys.map(k=>[labels[k],providers[k]])),
+  matchedReferenceProviders:matchedProviders(report),report,ringFrequencies:sites,units:'Ring cosines are scaled by 1000 and angles are in degrees.'}),'application/json');
 };
 for(const item of samples){
  const b=document.createElement('button'),img=new Image();img.src=item.thumb;img.alt=item.name;b.title=item.name;b.append(img);b.onclick=()=>example(item);$('gallery').append(b);
