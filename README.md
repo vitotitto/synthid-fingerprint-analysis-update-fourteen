@@ -353,7 +353,7 @@ A few other repos I want to mention.
 
 In November 2025 I was building my first SynthID classifier. Editing images in Photoshop revealed faint banding, so I looked at the colour channels. Testing a few methodologies, I tried to pull it out with ICA, unmixing the a* and b* channels to see if the banding behaved like a separate source. One component came out with the bands running cleanly across the backdrop, apart from the picture itself. I tested a few more things, but since I disagreed with removal, this stayed private. A few months later, coming back to this, I added the wide phase search based on the hint from my ICA analysis.
 
-Recently, when checking which works had appeared in relation to this, I found Alosh Denny's reverse-SynthID, started in December 2025. That's very close to my original project, so he seems to have arrived at the phase results before me, and from a different angle. He was checking them on pure black and pure white outputs. github.com/aloshdenny/reverse-SynthID 
+Recently, when checking which works had appeared in relation to this, I found Alosh Denny's reverse-SynthID, started in December 2025. That's very close to my original project, so he seems to have arrived at the phase results before me, and from a different angle. He was checking them on pure black and pure white outputs. [reverse-SynthID](https:github.com/aloshdenny/reverse-SynthID) 
 
 Finding similar fingerprints from a few independent starting points probably isn't surprising, given that Fourier transforms, phase, wavelets, averaging, and independent component analysis (ICA) are textbook signal processing.
 
@@ -362,7 +362,7 @@ Nevertheless, I want to mention this.
 I was also pretty curious how the detector would do on my test set, so I tested it on the same images as Fourteen (images it wasn't tuned for!). It reached an F1 of about 0.2, against about 0.9 for Fourteen. His codebook expects the waves at fixed positions for a few known image sizes, so after resizing, cropping or recompression, they are no longer at expected positions, and it flagged control images about as often as Gemini ones (Fourteen first estimates each image's scale and shift, then compares the phases)
 
 Another work I found is wiltodelta's remove-ai-watermarks.
-github.com/wiltodelta/remove-ai-watermarks
+[remove-ai-watermarks](https:github.com/wiltodelta/remove-ai-watermarks)
 It uses frozen models and fresh test sets, checks against Google's official check, and writes up what didn't work. You can learn a lot from how it tests things, and it's extremely well documented.
 
 Both projects aim to remove the mark, and that's where my views are different.
