@@ -335,6 +335,43 @@ Pixel grid accepts sides from 480 to 2,400 pixels. It scored 2,997 photos, 242 v
 
 </details>
 
+<details>
+<summary>Breakdown of image sources</summary>
+
+The full-frame collection contains **12,419 images**. The counts below include all selected files before detector-specific exclusions.
+
+### Photographic controls — 4,500 images
+
+| Source | Images | Description |
+|---|---:|---|
+| Private collection | 900 | Personal photographs of various scenes taken with a Canon EOS R6, a Canon EOS 5D Mark II and a Google Pixel 2 |
+| Unsplash Dataset Lite | 1,200 | 1,000 general photographs, 200 portraits |
+| Pexels | 1,400 | 900 general photographs, 500 portraits |
+| EasyPortrait | 500 | Portrait photographs |
+| LSDIR | 400 | High-resolution Flickr photographs |
+| DIV2K | 100 | High-resolution photographic dataset |
+| **Total** | **4,500** | |
+
+### Additional non-photographic controls — 900 images
+
+| Source | Images | Description |
+|---|---:|---|
+| National Gallery of Art | 400 | Open-access paintings |
+| WikiArt | 100 | Paintings |
+| StarVector SVG-Stack | 400 | Rasterised vector graphics |
+| **Total** | **900** | |
+
+### AI-generated collection — 7,019 images
+
+| Source | Images |
+|---|---:|
+| Gemini, including Nano Banana variants | 5,058 |
+| Google Imagen | 1,165 |
+| OpenAI, including GPT Image and DALL·E | 796 |
+| **Total** | **7,019** |
+
+</details>
+
 ## Does Fourteen detect SynthID?
 
 When I was going on about the fence posts and the little arrows, I’d already written down a problem with the way I went looking for a watermark.
