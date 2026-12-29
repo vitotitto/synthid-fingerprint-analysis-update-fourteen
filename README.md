@@ -286,6 +286,50 @@ Phone photos only · 8 of 592 files flagged, covering 7 of 148 distinct photos.
 
 [Counts by quality](results/by_quality.csv) · [Whole-frame scores](results/whole_frames.csv) · [Test sets and scoring](results/README.md#which-numbers-to-compare)
 
+## Full-image results on a separate collection
+
+**Every detector received the full image. No crops were taken for this evaluation.** Each detector used its usual preprocessing, including any internal resizing. Each eligible file contributes one result per detector at its existing cutoff.
+
+The positive labels come from the recorded image source. These scores measure how well the patterns distinguish those files from the controls. They cannot establish whether an individual image carries SynthID.
+
+| Detector | Positive set | Matches / positives | False positives / controls | Precision | Recall | F1 |
+|---|---|---:|---:|---:|---:|---:|
+| Fourteen | Gemini | 4,986 / 5,058 | 51 / 5,398 | 98.99% | 98.58% | **98.78%** |
+| Fourteen | Gemini + Imagen | 6,032 / 6,223 | 51 / 5,398 | 99.16% | 96.93% | **98.03%** |
+| Ring + Multichannel + Diamond | OpenAI | 707 / 796 | 1 / 5,392 | 99.86% | 88.82% | **94.02%** |
+| Ring + Multichannel + Diamond | OpenAI after announcement | 697 / 705 | 1 / 5,392 | 99.86% | 98.87% | **99.36%** |
+
+Gemini includes Nano Banana. The last row uses 705 of the 796 OpenAI files with an embedded C2PA creation date after [OpenAI’s 19 May 2026 announcement](https://openai.com/index/advancing-content-provenance/) and a recorded watermarking action. The metadata signatures were not independently verified.
+
+The combined OpenAI check counts a file once if any of the three detectors matches. Pixel grid is a separate diagnostic. Of 4,500 photographs, 500 paintings and 400 rasterised vectors, two blank photos were excluded throughout. Six vectors were outside Ring’s coverage, including three too small for Multichannel and Diamond. A combined negative requires a valid result from all three.
+
+**Fourteen flagged 18 of 4,498 photos (0.40%), 2 of 500 paintings (0.40%) and 31 of 400 vectors (7.75%).** The combined OpenAI check flagged one vector and no photos or paintings.
+
+<details>
+<summary>F1 by detector and control group</summary>
+
+Each column uses the same positives for that row and changes the negative controls. The pooled column uses all eligible controls together. F1 depends on the balance of positives and negatives, so direct comparisons with the 337-pair benchmark above can be misleading.
+
+| Detector | Positive set | Photos | Vectors | Paintings | Pooled |
+|---|---|---:|---:|---:|---:|
+| Fourteen | Gemini | 99.11% | 98.98% | 99.26% | 98.78% |
+| Fourteen | Imagen | 93.85% | 93.31% | 94.53% | 92.48% |
+| Fourteen | Gemini + Imagen | 98.30% | 98.19% | 98.43% | 98.03% |
+| Ring | OpenAI | 85.88% | 85.88% | 85.88% | 85.88% |
+| Multichannel | OpenAI | 93.51% | 93.45% | 93.51% | 93.45% |
+| Diamond | OpenAI | 4.66% | 4.66% | 4.66% | 4.66% |
+| Pixel grid | OpenAI | 83.71% | 83.71% | 83.71% | 83.71% |
+| Ring + Multichannel + Diamond | OpenAI | 94.08% | 94.02% | 94.08% | 94.02% |
+| Ring | OpenAI after announcement | 91.79% | 91.79% | 91.79% | 91.79% |
+| Multichannel | OpenAI after announcement | 99.00% | 98.93% | 99.00% | 98.93% |
+| Diamond | OpenAI after announcement | 4.44% | 4.44% | 4.44% | 4.44% |
+| Pixel grid | OpenAI after announcement | 89.41% | 89.41% | 89.41% | 89.41% |
+| Ring + Multichannel + Diamond | OpenAI after announcement | 99.43% | 99.36% | 99.43% | 99.36% |
+
+Pixel grid accepts sides from 480 to 2,400 pixels. It scored 2,997 photos, 242 vectors and 317 paintings.
+
+</details>
+
 ## Does Fourteen detect SynthID?
 
 When I was going on about the fence posts and the little arrows, I’d already written down a problem with the way I went looking for a watermark.
