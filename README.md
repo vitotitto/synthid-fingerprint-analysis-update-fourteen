@@ -344,7 +344,7 @@ The full-frame collection contains **12,419 images**. The counts below include a
 
 | Source | Images | Description |
 |---|---:|---|
-| Private collection | 900 | Personal photographs of various scenes taken with a Canon EOS R6, a Canon EOS 5D Mark II and a Google Pixel 2 |
+| Private collection | 900 | Personal photographs of various scenes taken with a Canon EOS R6, a Canon EOS 5D Mark II and a Google Pixel 2, 7A, 8A, 9A |
 | Unsplash Dataset Lite | 1,200 | 1,000 general photographs, 200 portraits |
 | Pexels | 1,400 | 900 general photographs, 500 portraits |
 | EasyPortrait | 500 | Portrait photographs |
